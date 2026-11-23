@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.24 (TeX Live 2022) (preloaded format=pdflatex 2022.12.12)  22 NOV 2026 14:27
+This is pdfTeX, Version 3.141592653-2.6-1.40.24 (TeX Live 2022) (preloaded format=pdflatex 2022.12.12)  22 NOV 2026 20:55
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -814,49 +814,50 @@ File: pgflibraryshapes.geometric.code.tex 2021/05/15 v3.1.9a (3.1.9a)
 ))
 \c@theorem=\count320
 \c@lemma=\count321
-\c@remark=\count322
-\c@corollary=\count323
-\c@definition=\count324
+\c@proposition=\count322
+\c@remark=\count323
+\c@corollary=\count324
+\c@definition=\count325
 
 (/usr/local/texlive/2022/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 File: l3backend-pdftex.def 2022-02-07 L3 backend support: PDF output (pdfTeX)
-\l__color_backend_stack_int=\count325
+\l__color_backend_stack_int=\count326
 \l__pdf_internal_box=\box65
 )
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 34.
-LaTeX Font Info:    ... okay on input line 34.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 33.
+LaTeX Font Info:    ... okay on input line 33.
 
 (/usr/local/texlive/2022/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count326
+\scratchcounter=\count327
 \scratchdimen=\dimen318
 \scratchbox=\box66
-\nofMPsegments=\count327
-\nofMParguments=\count328
+\nofMPsegments=\count328
+\nofMParguments=\count329
 \everyMPshowfont=\toks45
-\MPscratchCnt=\count329
+\MPscratchCnt=\count330
 \MPscratchDim=\dimen319
-\MPnumerator=\count330
-\makeMPintoPDFobject=\count331
+\MPnumerator=\count331
+\makeMPintoPDFobject=\count332
 \everyMPtoPDFconversion=\toks46
 ) (/usr/local/texlive/2022/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
@@ -867,7 +868,7 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-Package hyperref Info: Link coloring OFF on input line 34.
+Package hyperref Info: Link coloring OFF on input line 33.
 
 (/usr/local/texlive/2022/texmf-dist/tex/latex/hyperref/nameref.sty
 Package: nameref 2021-04-02 v2.47 Cross-referencing by name of section
@@ -879,11 +880,11 @@ Package: refcount 2019/12/15 v3.6 Data extraction from label references (HO)
 ty
 Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
 )
-\c@section@level=\count332
+\c@section@level=\count333
 )
-LaTeX Info: Redefining \ref on input line 34.
-LaTeX Info: Redefining \pageref on input line 34.
-LaTeX Info: Redefining \nameref on input line 34.
+LaTeX Info: Redefining \ref on input line 33.
+LaTeX Info: Redefining \pageref on input line 33.
+LaTeX Info: Redefining \nameref on input line 33.
  (./main.out) (./main.out)
 \@outlinefile=\write4
 \openout4 = `main.out'.
@@ -926,12 +927,12 @@ LaTeX Info: Redefining \nameref on input line 34.
 Package pgfplots notification 'compat/show suggested version=true': you might b
 enefit from \pgfplotsset{compat=1.18} (current compat level: 1.17).
 
-LaTeX Font Info:    Trying to load font information for U+msa on input line 37.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 36.
 
 (/usr/local/texlive/2022/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 37.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 36.
 
 
 (/usr/local/texlive/2022/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -939,104 +940,35 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 ) [1
 
 {/usr/local/texlive/2022/texmf-var/fonts/map/pdftex/updmap/pdftex.map}] [2] [3]
- [4]
-Overfull \hbox (8.93915pt too wide) in paragraph at lines 316--317
-[][]\OT1/cmr/bx/n/12 Theorem 2 \OT1/cmr/m/n/12 (Unique-ness for Small Per-tur-b
-a-tions)\OT1/cmr/bx/n/12 . []\OT1/cmr/m/it/12 For Fouri-er-Star2D con-tours wit
-h $[][] \OMS/cmsy/m/n/12 j\OML/cmm/m/it/12 c[]\OMS/cmsy/m/n/12 j \OML/cmm/m/it/
-12 <
- []
-
-[5] [6] [7] [8]
-Overfull \hbox (8.57935pt too wide) in paragraph at lines 507--507
+ [4] [5]
+[6] [7] [8]
+Overfull \hbox (8.57935pt too wide) in paragraph at lines 478--478
 []\OT1/cmr/bx/n/14.4 TSV-to-TSV and TSV-to-Liner Cou-pling Against Closed Forms
  
  []
 
-Package pgfplots info on input line 534: Using 'lua backend=false' for axis: ym
+[9]
+Package pgfplots info on input line 505: Using 'lua backend=false' for axis: ym
 ode=log unsupported (yet).
-[9] [10]
-Overfull \hbox (13.21399pt too wide) in paragraph at lines 589--590
-[]\OT1/cmr/bx/n/12 (3) sim-ple2 MTL cross-check \OT1/cmr/m/n/12 (\OT1/cmtt/m/n/
-12 tsv[]mtl[]simple2.jl\OT1/cmr/m/n/12 ): TL+via pi-model ABCD. 60 GHz:
+ [10] [11] [12] [13]
+Overfull \hbox (4.3669pt too wide) in paragraph at lines 678--679
+\OT1/cmr/m/n/12 Full-wave in-puts and out-puts are in the \OT1/cmtt/m/n/12 test
+ \OT1/cmr/m/n/12 di-rec-tory un-der the names \OT1/cmtt/m/n/12 palace[]tsv[]sim
+ple2*
  []
 
-[11]
-Underfull \hbox (badness 10000) in paragraph at lines 685--685
-[]\OT1/cmr/m/n/12 Corrected
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 685--685
-\OT1/cmr/m/n/12 RLC/MTL base-
- []
-
-[12]
-Overfull \hbox (17.12935pt too wide) in paragraph at lines 692--693
-\OT1/cmtt/m/n/12 gds2mesh\OT1/cmr/m/n/12 /\OT1/cmtt/m/n/12 oas2mesh \OT1/cmr/m/
-n/12 (VLSI[]LAYOUT \OT1/cmtt/m/n/12 src/gds2mesh\OT1/cmr/m/n/12 , com-mit \OT1/
-cmtt/m/n/12 03ec55a\OT1/cmr/m/n/12 ) con-verts GDSII/OASIS
- []
-
-
-Overfull \hbox (24.24522pt too wide) in paragraph at lines 699--699
-[]\OT1/cmtt/m/n/12 VLSI_LAYOUT/src/gds2mesh/bin/gds2mesh input.gds --dbu 1e-9 -
--dim 3 --out out.geo[] 
- []
-
-
-Overfull \hbox (24.24522pt too wide) in paragraph at lines 699--699
-[]\OT1/cmtt/m/n/12 VLSI_LAYOUT/src/gds2mesh/bin/oas2mesh input.oas --dbu 1e-9 -
--dim 2 --out out.geo[] 
- []
-
-[13]
-Overfull \hbox (67.47878pt too wide) in paragraph at lines 722--723
-[]\OT1/cmr/m/n/12 Invalid BEM script/output: \OT1/cmtt/m/n/12 CurvilinearTSV/te
-st/tsv[]bem[]fix.jl\OT1/cmr/m/n/12 , \OT1/cmtt/m/n/12 tsv[]sparameters[]60ghz.c
-sv 
- []
-
-
-Overfull \hbox (5.87918pt too wide) in paragraph at lines 723--724
-[]\OT1/cmr/m/n/12 Corrected base-lines: \OT1/cmtt/m/n/12 tsv[]bem[]corrected.jl
-\OT1/cmr/m/n/12 , \OT1/cmtt/m/n/12 tsv[]sparameters[]60ghz[]corrected.csv\OT1/c
-mr/m/n/12 ,
- []
-
-
-Overfull \hbox (7.38312pt too wide) in paragraph at lines 724--725
-[]\OT1/cmr/m/n/12 Palace in-valid run: \OT1/cmtt/m/n/12 CurvilinearTSV/test/pal
-ace[]tsv.geo\OT1/cmr/m/n/12 , \OT1/cmtt/m/n/12 palace[]tsv[]driven.json\OT1/cmr
-/m/n/12 ,
- []
-
-
-Overfull \hbox (14.71124pt too wide) in paragraph at lines 725--726
-[]\OT1/cmr/m/n/12 Palace WIP: \OT1/cmtt/m/n/12 palace[]tsv[]2port[]v2.*\OT1/cmr
-/m/n/12 , \OT1/cmtt/m/n/12 postpro[]tsv[]2port[]v2/\OT1/cmr/m/n/12 ; \OT1/cmtt/
-m/n/12 palace[]tsv[]2port[]v3.*\OT1/cmr/m/n/12 ;
- []
-
-
-Overfull \hbox (4.1544pt too wide) in paragraph at lines 726--727
-[]\OT1/cmr/m/n/12 gds2mesh: \OT1/cmtt/m/n/12 VLSI[]LAYOUT/src/gds2mesh/ \OT1/cm
-r/m/n/12 (com-mits \OT1/cmtt/m/n/12 03ec55a\OT1/cmr/m/n/12 , \OT1/cmtt/m/n/12 4
-982ecf\OT1/cmr/m/n/12 , \OT1/cmtt/m/n/12 18ca3bc\OT1/cmr/m/n/12 ), 30/30
- []
-
-[14] (./main.aux)
+[14] [15] (./main.aux)
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 55017B293C756D44E1F9354C66BA1964;6269.
+(rerunfilecheck)             Checksum: 5858ECA139C9EF518B0CE14518EF3F25;5420.
  ) 
 Here is how much of TeX's memory you used:
- 47078 strings out of 478268
- 1215010 string characters out of 5846346
- 1832044 words of memory out of 5000000
- 64603 multiletter control sequences out of 15000+600000
+ 47101 strings out of 478268
+ 1215234 string characters out of 5846346
+ 1832031 words of memory out of 5000000
+ 64619 multiletter control sequences out of 15000+600000
  486142 words of font info for 90 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 84i,19n,80p,1224b,2308s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,19n,80p,1559b,2308s stack positions out of 10000i,1000n,20000p,200000b,200000s
 {/usr/local/texlive/2022/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc
 }</usr/local/texlive/2022/texmf-dist/fonts/type1/public/amsfonts/cm/cmbsy10.pfb
 ></usr/local/texlive/2022/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb>
@@ -1063,10 +995,10 @@ t/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2022/texmf
 -dist/fonts/type1/public/cm-super/sfrm1000.pfb></usr/local/texlive/2022/texmf-d
 ist/fonts/type1/public/cm-super/sfrm1095.pfb></usr/local/texlive/2022/texmf-dis
 t/fonts/type1/public/cm-super/sfrm1200.pfb>
-Output written on main.pdf (14 pages, 390323 bytes).
+Output written on main.pdf (15 pages, 387740 bytes).
 PDF statistics:
- 438 PDF objects out of 1000 (max. 8388607)
- 363 compressed objects within 4 object streams
- 111 named destinations out of 1000 (max. 500000)
- 253 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 465 PDF objects out of 1000 (max. 8388607)
+ 389 compressed objects within 4 object streams
+ 118 named destinations out of 1000 (max. 500000)
+ 229 words of extra memory for PDF output out of 10000 (max. 10000000)
 

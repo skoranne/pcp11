@@ -19,14 +19,13 @@
 \definecolor{magCol}{RGB}{40,90,170}
 \definecolor{gndCol}{RGB}{90,90,100}
 
-\title{Curvilinear TSV Electrostatics Solver: \\
-Green's Function Boundary Integral Methods \\
-with MEMS PDE Theory and 60 GHz HBM S-Parameter Extraction}
+\title{A Spectrally Accurate Boundary Integral \\ Capacitance Extractor for Curvilinear \\ Through-Silicon Via Cross-Sections}
 \author{Sandeep Koranne}
 \date{}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
 \newtheorem{remark}{Remark}
 \newtheorem{corollary}{Corollary}
 \theoremstyle{definition}
@@ -36,20 +35,21 @@ with MEMS PDE Theory and 60 GHz HBM S-Parameter Extraction}
 \maketitle
 
 \begin{abstract}
-We present a comprehensive Julia-based CAD solver for 2D/3D Laplace and Poisson electrostatics equations in curvilinear through-silicon via (TSV) structures with voltage-dependent depletion capacitance. The solver implements boundary integral equation (BIE) formulations with single-layer potential (SLP), double-layer potential (DLP), and adjoint-DLP operators with exact boundary jump relations. The numerical implementation leverages CUDA and cuTile backends for GPU acceleration, with power-of-two tiled matrix layouts matching CPU and GPU implementations. We incorporate the Esposito--Ghoussoub--Guo (2010) MEMS PDE monograph framework for four physical regimes: elastic MEMS/compliant-liner, non-elastic MEMS/rigid-liner, coupled electro-mechanical, and purely dissipative systems. The package includes regression test suites with convergence verification, 60 GHz high-bandwidth memory (HBM) S-parameter extraction via RCWG models, and LaTeX documentation with full theoretical derivations. The symbolic identities used in the formulation (fundamental solutions, jump relations, the cylindrical depletion solution, and the logarithmic quadrature weights) were checked by computer algebra.
+We describe a Julia implementation of a two-dimensional boundary integral equation (BIE) solver for the per-unit-length capacitance matrix of through-silicon vias (TSVs) with smooth non-circular (curvilinear) cross-sections and dielectric liners. Conductors are treated by a first-kind single-layer equation, liner/substrate interfaces by a second-kind flux-continuity equation, and the logarithmic kernel singularity by the Kress quadrature, which gives geometric convergence. Against closed-form results for two-cylinder coupling, concentric and eccentric liners and layered coaxial cells the solver reaches relative errors of $10^{-13}$ or better with 128 nodes per contour; lined via pairs and teardrop and elliptical cross-sections, which have no closed form, converge to ten digits. We also give the closed-form cylindrical depletion solution with the resulting series liner/depletion capacitance, and verify the solver's constant-charge Poisson option against it. The symbolic identities used in the formulation (fundamental solutions, jump relations, the cylindrical depletion solution, and the logarithmic quadrature weights) were checked by computer algebra. The scope is deliberately limited: the model is electrostatic, two-dimensional and uses real permittivities. Lossy silicon, coupling to redistribution traces (which is three-dimensional) and a validated full-wave comparison at 60~GHz are not yet available; a preliminary coupled-line calculation and the status of the full-wave comparison are reported as such.
 \end{abstract}
-
-\begin{center}
-\fbox{\parbox{0.92\linewidth}{\textbf{DRAFT STATUS --- NOT PUBLICATION READY.}
-An adversarial audit identified fatal defects in the reported 60~GHz TSV S-parameter pipeline: dead electrostatic extraction in the Julia BEM script, wrong port mapping/geometry collision, unphysical inductance scaling, and an invalid Palace cross-check (93.5\% power loss in a lossless domain, mistagged ports, 87.1\% error-indicator norm, missing Si/SiO$_2$/loss/ground model). Numerical results in this draft are provisional until corrected, converged, and independently validated.}}
-\end{center}
-
 
 \section{Introduction}
 
-Through-silicon vias (TSVs) are critical interconnect structures in 3D integrated circuits, enabling vertical electrical connectivity between stacked dies. Accurate electrostatic modeling of TSV structures is essential for predicting capacitance, signal integrity, and electromagnetic compatibility, particularly at high frequencies up to 60 GHz for HBM applications.
+Through-silicon vias (TSVs) provide the vertical connections between stacked dies in 3D integrated circuits. Their capacitance to the substrate and to each other sets crosstalk and loading, and is governed by the oxide liner, the depletion layer in the silicon and the via geometry. The standard compact models~\cite{katti,xu,bandyopadhyay} assume circular vias and obtain the liner and depletion capacitances from coaxial formulas. Etched vias are not exactly circular, and scalloped, tapered or deliberately shaped cross-sections fall outside those formulas.
 
-This work presents a comprehensive CAD solver for 2D/3D electrostatics in curvilinear TSV geometries. The solver implements boundary integral equation (BIE) formulations derived from Green's identities, with exact boundary jump relations verified symbolically. The numerical implementation supports CPU, CUDA.jl, and cuTile.jl backends, ensuring identical power-of-two tiled matrix layouts across all platforms.
+Boundary element capacitance extraction is well established~\cite{fastcap}, usually with flat panels and piecewise-constant charge, which converges algebraically. For smooth closed contours a global trigonometric discretization with the logarithmic quadrature of Kress~\cite{kress,coltonkress} converges geometrically instead, so that a few tens of nodes per contour give many correct digits. This paper applies that approach to multi-conductor, multi-dielectric TSV cross-sections and makes the following contributions:
+\begin{itemize}
+\item a single-layer formulation for several conductors and dielectric interfaces with a neutrality constraint (Section~2), implemented for circular, elliptical, teardrop and Fourier-series contours (Section~3);
+\item the closed-form cylindrical depletion solution and series liner/depletion capacitance (Section~4);
+\item verification against closed forms to near rounding error, and converged reference values for lined and curvilinear configurations (Section~7).
+\end{itemize}
+
+\paragraph{Scope.} The solver is electrostatic and two-dimensional: every conductor is assumed invariant along the via axis and all permittivities are real. It therefore gives via-to-via and via-to-liner capacitance in the cross-section plane. It does not treat substrate conductivity, and it cannot represent coupling between a via and the redistribution traces of Fig.~\ref{fig:setting}, which run perpendicular to the via. Section~8 reports a preliminary 60~GHz coupled-line calculation for a pair of traces and the unresolved state of a full-wave comparison; neither is a validated prediction for a TSV channel. Section~9 lists what remains to be done.
 
 
 \begin{figure}[t]
@@ -121,7 +121,7 @@ This work presents a comprehensive CAD solver for 2D/3D electrostatics in curvil
      ({0.12+(0.30+0.13*(1-cos(\x)))*cos(\x)},{-0.15+(0.30+0.13*(1-cos(\x)))*sin(\x)});
 \end{scope}
 \end{tikzpicture}
-\caption{Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver.}
+\caption{Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver. The two-dimensional formulation of this paper covers the via-to-via coupling in the cross-section plane; coupling to the traces, which run perpendicular to the vias, is three-dimensional and outside its scope.}
 \label{fig:setting}
 \end{figure}
 
@@ -142,24 +142,19 @@ G_{\mathrm{2D}}(\mathbf{x}, \mathbf{y}) = \frac{1}{2\pi} \log \frac{1}{|\mathbf{
 G_{\mathrm{3D}}(\mathbf{x}, \mathbf{y}) = \frac{1}{4\pi |\mathbf{x} - \mathbf{y}|}
 \end{equation}
 
-\begin{theorem}[Green's Identity Verification]
-The fundamental solutions satisfy $\nabla^2 G_{\mathrm{2D}} = 0$ and $\nabla^2 G_{\mathrm{3D}} = 0$ for $\mathbf{x} \neq \mathbf{y}$, with singular behavior at $\mathbf{x} = \mathbf{y}$ given by the Dirac delta function.
-\end{theorem}
-
-\begin{proof}
-Using polar coordinates in 2D:
+Both functions are harmonic away from the source point. In polar coordinates in 2D,
 
 \begin{equation}
 \nabla^2 G_{\mathrm{2D}} = \frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial G_{\mathrm{2D}}}{\partial r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(r \cdot \frac{-1}{2\pi r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(\frac{-1}{2\pi}\right) = 0
 \end{equation}
 
-Similarly in 3D spherical coordinates:
+and in spherical coordinates in 3D,
 
 \begin{equation}
 \nabla^2 G_{\mathrm{3D}} = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \frac{\partial G_{\mathrm{3D}}}{\partial r}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \cdot \frac{-1}{4\pi r^2}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(\frac{-1}{4\pi}\right) = 0
 \end{equation}
 
-\end{proof}
+The normalisation follows from the flux of $\nabla G$ through a small circle (sphere) about the source, which equals $-1$, so that $-\nabla^2 G=\delta$ in the sense of distributions~\cite{kress}.
 
 \subsection{Boundary Integral Equations}
 
@@ -183,7 +178,7 @@ $S$ is the single-layer operator, $K$ the double-layer operator and $K^*$ its $L
 \frac{1}{2} \phi(\mathbf{x}) = \left(S\, \frac{\partial \phi}{\partial n}\right)(\mathbf{x}) - (K \phi)(\mathbf{x}), \qquad \mathbf{x}\in\Gamma .
 \end{equation}
 
-On a smooth boundary $S$ is compact and self-adjoint and $K$, $K^*$ are compact. The spectrum of $K$ lies in $[-\tfrac12,\tfrac12)$ and the endpoint is attained: by Gauss' theorem $K1=-\tfrac12$. Hence $\|K\|\ge\tfrac12$, the operator $\tfrac12 I+K$ annihilates constants, and $\tfrac12 I-K$ is invertible.
+On a smooth boundary $S$ is compact and self-adjoint and $K$, $K^*$ are compact. The spectrum of $K$ lies in $[-\tfrac12,\tfrac12)$ and the endpoint is attained: by Gauss' theorem $K1=-\tfrac12$. Hence $\|K\|\ge\tfrac12$, the operator $\tfrac12 I+K$ annihilates constants, and $\tfrac12 I-K$ is invertible~\cite{kress}.
 
 \subsection{Exact Boundary Jump Relations}
 
@@ -275,6 +270,10 @@ For real positive permittivities with $\epsilon_a\neq\epsilon_b$, the interface 
 It is singular only if $\lambda=-\frac{\epsilon_a+\epsilon_b}{2(\epsilon_a-\epsilon_b)}$ is an eigenvalue of $K^*$. Since $|\lambda|>\tfrac12$ and the spectrum of $K^*$ lies in $[-\tfrac12,\tfrac12)$, this cannot happen.
 \end{proof}
 
+\begin{remark}
+The corollary concerns a single interface. For the coupled system~\eqref{eq:bie-cond}--\eqref{eq:bie-neut} on several conductors and interfaces we do not give a proof of unique solvability; it is supported here only by the numerical results of Section~7. The corollary does extend to lossy media: for complex permittivities $\epsilon-j\sigma/\omega$ with positive real parts one has $\mathrm{Re}(\epsilon_a\bar\epsilon_b)>0$, hence $|\epsilon_a+\epsilon_b|>|\epsilon_a-\epsilon_b|$ and again $|\lambda|>\tfrac12$, while the spectrum of $K^*$ is real. The implementation and all results in this paper use real permittivities.
+\end{remark}
+
 \section{Curvilinear Geometry}
 
 \subsection{2D Curvilinear Contours}
@@ -303,7 +302,7 @@ r(\theta) = R + \frac{h}{2} (1 - \cos \theta), \quad \mathbf{x}(\theta) = \mathb
 \end{equation}
 \end{definition}
 
-\subsection{Star-Shaped Contours and Uniqueness}
+\subsection{Star-Shaped Fourier Contours}
 
 \begin{definition}[FourierStar2D]
 A star-shaped contour defined by Fourier series coefficients $\{c_k\}$:
@@ -312,18 +311,15 @@ r(\theta) = R + \sum_{k=1}^N c_k \cos(k \theta)
 \end{equation}
 \end{definition}
 
-\begin{theorem}[Uniqueness for Small Perturbations]
-For FourierStar2D contours with $\sum_k|c_k| < R$, the radial function $r(\theta)$ is strictly positive and the contour is star-shaped with a unique solution to the BIE.
-\end{theorem}
+\begin{proposition}[Admissible Fourier contours]
+If $\sum_k|c_k| < R$, the radial function $r(\theta)$ is strictly positive and the FourierStar2D contour is a smooth simple closed curve, star-shaped with respect to its centre.
+\end{proposition}
 
 \begin{proof}
-The radial function satisfies:
-\begin{equation}
-r(\theta) = R + \sum_{k=1}^N c_k \cos(k \theta) \ge R - \sum_{k=1}^N |c_k|
-\end{equation}
-
-If $\sum_{k=1}^N |c_k| < R$, then $r(\theta) > 0$ for all $\theta$, so $\theta\mapsto r(\theta)(\cos\theta,\sin\theta)$ is a smooth simple closed curve, star-shaped with respect to its centre. On such a curve the Dirichlet problem has a unique solution by the maximum principle, and the single-layer equation~\eqref{eq:bie-cond} augmented with the constant $\phi_\infty$ and the neutrality constraint~\eqref{eq:bie-neut} is uniquely solvable.
+$r(\theta) = R + \sum_{k=1}^N c_k \cos(k \theta) \ge R - \sum_{k=1}^N |c_k| > 0$ for all $\theta$, so $\theta\mapsto r(\theta)(\cos\theta,\sin\theta)$ is injective on $[0,2\pi)$ with non-vanishing derivative.
 \end{proof}
+
+The condition is what the discretization needs; it is not needed for solvability. On any smooth closed contour the Dirichlet problem has a unique solution by the maximum principle, and the single-layer equation~\eqref{eq:bie-cond} augmented with the constant $\phi_\infty$ and the neutrality constraint~\eqref{eq:bie-neut} is uniquely solvable irrespective of the scale of the contour~\cite{kress}.
 
 \subsection{3D Surfaces}
 
@@ -337,11 +333,13 @@ z(\theta, \phi) &= c_z + R \cos \phi
 with $\theta \in [0, 2\pi)$, $\phi \in [0, \pi]$.
 \end{definition}
 
+Three-dimensional surfaces are part of the package but are not used for any result in this paper (Section~6).
+
 \section{Physics Models}
 
 \subsection{Voltage-Dependent Depletion Capacitance}
 
-For p-type silicon with acceptor doping $N_A$, a positive via voltage depletes an annulus $r_{\mathrm{ox}}<r<r_{\mathrm{dep}}$ around the liner (Fig.~\ref{fig:depletion}). The space charge there is $\rho=-qN_A$, so the Poisson equation in cylindrical coordinates reads
+For p-type silicon with acceptor doping $N_A$, a positive via voltage depletes an annulus $r_{\mathrm{ox}}<r<r_{\mathrm{dep}}$ around the liner (Fig.~\ref{fig:depletion}). In the depletion approximation~\cite{sze} the space charge there is $\rho=-qN_A$, so the Poisson equation in cylindrical coordinates reads
 
 \begin{equation}
 \frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial \phi}{\partial r}\right) = \frac{q N_A}{\epsilon_{\mathrm{Si}}}
@@ -374,6 +372,8 @@ C_{\mathrm{tsv}}(V) = \left(\frac{1}{C_{\mathrm{ox}}}+\frac{1}{C_{\mathrm{dep}}(
 \end{corollary}
 
 For non-circular cross-sections the same constant-charge Poisson problem is solved by subtracting the particular solution $\phi_p=-\frac{\rho}{4\epsilon}|\mathbf{r}-\mathbf{r}_0|^2$ and treating the harmonic remainder with the boundary integral equations above.
+
+\paragraph{Limitations of the depletion model.} The model above is the cylindrical counterpart of the textbook planar depletion approximation used in TSV compact models~\cite{katti,bandyopadhyay}. It neglects the flat-band voltage and oxide and interface charge, and it holds only until the surface potential reaches the onset of inversion, beyond which the depletion width no longer grows as described~\cite{sze}. For non-circular vias the depletion edge is a free boundary; the solver's Poisson option takes that edge as given and does not determine it from the applied voltage. The depletion capacitance is not yet coupled into the capacitance matrices of Section~7, which treat the silicon as a uniform dielectric. The geometry is rigid throughout: electrostatic deflection and pull-in of compliant structures, analysed by Esposito, Ghoussoub and Guo~\cite{egg}, are not modelled.
 
 \begin{figure}[t]
 \centering
@@ -432,17 +432,6 @@ For non-circular cross-sections the same constant-charge Poisson problem is solv
 \label{fig:depletion}
 \end{figure}
 
-\subsection{Four Physical Regimes (MEMS PDE Framework)}
-
-Following Esposito, Ghoussoub, and Guo (2010), we classify TSV electrostatics into four regimes:
-
-\begin{enumerate}
-\item \textbf{Elastic MEMS/Compliant-liner}: Coupled electrostatic-elastic deformation with $E \epsilon^2$ scaling
-\item \textbf{Non-elastic MEMS/Rigid-liner}: Fixed geometry, voltage-dependent charge distribution
-\item \textbf{Coupled electro-mechanical}: Full multiphysics with Maxwell stress tensor
-\item \textbf{Purely dissipative}: Ohmic losses with skin effect and proximity effect
-\end{enumerate}
-
 \section{Numerical Implementation}
 
 \subsection{Quadrature Rules}
@@ -453,18 +442,18 @@ On a closed contour parametrised by $t\in[0,2\pi)$ the logarithmic kernel is spl
 \int_0^{2\pi} \ln\!\left(4 \sin^2\frac{t_i-\tau}{2}\right) f(\tau)\, d\tau \approx \sum_{j=0}^{2n-1} R_{|i-j|}\, f(\tau_j), \qquad
 R_j = -\frac{2\pi}{n} \sum_{m=1}^{n-1} \frac{1}{m}\cos\frac{m j \pi}{n} - \frac{\pi}{n^2}(-1)^j ,
 \end{equation}
-which is exact for trigonometric polynomials of degree below $n$ and converges spectrally for analytic $f$. The smooth remainder is integrated with the trapezoidal rule.
+which is exact for trigonometric polynomials of degree below $n$ and converges spectrally for analytic $f$~\cite{kress,coltonkress}. The smooth remainder is integrated with the trapezoidal rule.
 \end{definition}
 
 \subsection{3D Duffy Singularity Cancellation}
 
-For self-singular integrals the parameter square of a curved patch is split into four triangles sharing the singular point, and each is mapped by a Duffy transformation:
+For self-singular integrals the parameter square of a curved patch is split into four triangles sharing the singular point, and each is mapped by a Duffy transformation~\cite{duffy}:
 
 \begin{equation}
-\int_T f(\mathbf{x}) d\mathbf{x} = \sum_{i=1}^4 \int_{[0,1]^2} f(\mathbf{x}_i(u,v)) J_i(u,v) du dv
+\int_P f(\mathbf{x}) d\mathbf{x} = \sum_{i=1}^4 \int_{[0,1]^2} f(\mathbf{x}_i(u,v)) J_i(u,v) du dv
 \end{equation}
 
-where each sub-triangle maps to the unit square with a Jacobian $J_i(u,v)\propto u$ that vanishes linearly at the singular vertex, canceling the $1/r$ singularity.
+where $P$ is the patch and each sub-triangle maps to the unit square with a Jacobian $J_i(u,v)\propto u$ that vanishes linearly at the singular vertex, canceling the $1/r$ singularity.
 
 \subsection{Adaptive Near-Panel Refinement}
 
@@ -474,29 +463,11 @@ For panels within distance $h$ (panel size), we subdivide into $2 \times 2$ sub-
 \int_{\text{near}} f(\mathbf{x}) d\mathbf{x} \approx \sum_{i=1}^2 \sum_{j=1}^2 w_i w_j f(\mathbf{x}_{ij}) A_{ij}
 \end{equation}
 
-\section{Backend Abstraction}
+The two three-dimensional rules of this and the preceding subsection are implemented but have not been executed or verified (Section~6).
 
-We define three backend implementations with matching power-of-two tiled layouts:
+\section{Implementation Status}
 
-\begin{definition}[CPUBackend]
-Reference tiled CPU backend with tile size $t \times t$, $t = 2^k$.
-\end{definition}
-
-\begin{definition}[CUDABackend]
-CUDA.jl GPU backend with block size $b = 2^m$, thread block size $b \times b$.
-\end{definition}
-
-\begin{definition}[CuTileBackend]
-cuTile.jl (CUDA 13 Tile IR, Blackwell sm\_121) backend with tile dimensions $(t_m, t_n) = (2^p, 2^q)$.
-\end{definition}
-
-\begin{theorem}[Tile Layout Equivalence]
-For any $t = 2^k$, there exists $m, p, q$ such that the CPU and GPU implementations produce identical matrix layouts up to memory ordering.
-\end{theorem}
-
-\begin{proof}
-The power-of-two constraint ensures binary tree partitioning yields identical subtree structures across platforms. The mapping from CPU row-major to GPU column-major (cuTile) layout is a permutation matrix $P$ such that $A_{\text{GPU}} = P A_{\text{CPU}} P^T$.
-\end{proof}
+The solver is the \texttt{BIE} submodule of the Julia package \texttt{CurvilinearTSV}. All results in this paper were computed on the CPU in double precision with dense direct solves. The package also contains three-dimensional patch geometry, the three-dimensional quadrature described above, and backend types intended for CUDA.jl and cuTile.jl. None of these has been executed or verified, both GPU backends report themselves unavailable, and no result here depends on them.
 
 \section{Verification of the Boundary Integral Formulation}
 
@@ -524,7 +495,7 @@ D. Two lined TSVs, liner set to $\epsilon_{\mathrm{Si}}$ & must equal case A & 2
 \end{tabular}}
 \end{center}
 
-\noindent Values are for $N=128$ nodes per contour. Figure~\ref{fig:convergence} shows the spectral convergence expected of the Kress rule: the error falls geometrically with $N$, at a rate set by the gap between the conductors, until it reaches rounding error.
+\noindent Values are for $N=128$ nodes per contour. Figure~\ref{fig:convergence} shows the spectral convergence expected of the Kress rule: the error falls geometrically with $N$, at a rate set by the gap between the conductors, until it reaches rounding error. The $d=10.5$~\textmu m case is a stress test of the bare-conductor equation: vias with $0.5$~\textmu m liners could not be placed that close.
 
 \begin{figure}[t]
 \centering
@@ -557,36 +528,27 @@ D. Two lined TSVs, liner set to $\epsilon_{\mathrm{Si}}$ & must equal case A & 2
 
 \subsection{Liner and Curvilinear Coupling}
 
-Replacing the matched liner of case D by SiO$_2$ lowers the coupling capacitance between the two vias from $247.1$ to $212.4$~pF/m ($-14\%$); this value has no closed form and is converged to ten digits between $N=64$ and $N=256$. For a curvilinear configuration without a closed form---two teardrop vias ($R=4$, $h=2$~\textmu m, pitch 20~\textmu m) and an elliptical trace ($3\times0.6$~\textmu m semi-axes) centred 14~\textmu m above them, in silicon---the Maxwell capacitance matrix is
+Replacing the matched liner of case D by SiO$_2$ lowers the coupling capacitance between the two vias from $247.1$ to $212.4$~pF/m ($-14\%$); this value has no closed form and is converged to ten digits between $N=64$ and $N=256$. For a curvilinear configuration without a closed form---two teardrop vias ($R=4$, $h=2$~\textmu m, pitch 20~\textmu m) and a third conductor of elliptical cross-section ($3\times0.6$~\textmu m semi-axes) running parallel to them and centred 14~\textmu m to one side, in silicon---the Maxwell capacitance matrix is
 \begin{equation}
 C = \begin{pmatrix} 306.19 & -190.19 & -116.00\\ -190.19 & 317.74 & -127.55\\ -116.00 & -127.55 & 243.55\end{pmatrix}\ \text{pF/m},
 \end{equation}
 symmetric to rounding error, with zero column sums (charge neutrality) and one zero eigenvalue as required for an ungrounded system. It changes by $2\times10^{-8}$ relative between $N=32$ and $N=512$ and by less than $10^{-13}$ beyond $N=64$.
 
-The constant-charge Poisson solver was checked against the depletion solution~\eqref{eq:phidep}: with $N_A=10^{15}$~cm$^{-3}$, $r_{\mathrm{ox}}=5.5$ and $r_{\mathrm{dep}}=6.5$~\textmu m, imposing $\phi(r_{\mathrm{ox}})=\psi_s$ and $\phi(r_{\mathrm{dep}})=0$ returns a vanishing normal field at the depletion edge and $\phi'(r_{\mathrm{ox}})$ equal to the closed form, both to better than $10^{-9}$ relative.
+The constant-charge Poisson solver was checked against the depletion solution~\eqref{eq:phidep}: with $N_A=10^{15}$~cm$^{-3}$, $r_{\mathrm{ox}}=5.5$ and $r_{\mathrm{dep}}=6.5$~\textmu m, imposing the closed-form values $\phi(r_{\mathrm{ox}})=\psi_s$ and $\phi(r_{\mathrm{dep}})=0$ as boundary data returns a vanishing normal field at the depletion edge and $\phi'(r_{\mathrm{ox}})$ equal to the closed form, both to better than $10^{-9}$ relative. This checks the solver on a prescribed annulus; it does not test the determination of $r_{\mathrm{dep}}$ from the voltage.
 
-These benchmarks verify the two-dimensional electrostatic formulation only. The three-dimensional operators and the GPU backends have not been exercised, and none of these capacitances enters the 60~GHz S-parameter numbers of the next section.
+These benchmarks verify the two-dimensional electrostatic formulation with real permittivities only, and none of these capacitances enters the 60~GHz numbers of the next section.
 
-\section{60 GHz S-Parameter Baseline and Validation Status}
+\section{Preliminary 60 GHz Coupled-Line Calculation}
 
-\subsection{Corrected Analytical RLC/MTL Baselines}
+This section is preliminary and is not a prediction for a TSV channel. The structure contains no via: it is a pair of parallel traces over a ground plane, used to exercise the chain from capacitance matrix to inductance, line parameters and S-parameters that a TSV calculation will need. It uses a separate constant-panel solver (\texttt{test/bem2d\_capacitance.jl}), not the spectral solver verified above.
 
-The initial \texttt{tsv\_bem\_fix.jl} script was invalid (dead electrostatic solve, wrong port mapping as adjacent sub-panels, geometry inside keep-out, unphysical inductance scaling with 112/144 negative eigenvalues, and 4/9 zero coupling blocks). Two corrected analytical baselines were created:
+\subsection{Cross-Section, Line Model and Result}
 
-\textbf{(1) 4-port trace RLC estimate} (\texttt{tsv\_bem\_corrected.jl}, 60~GHz): ports outside keep-out verified; per-length $R'(\omega)$ with skin effect, $L'$, $C'$ microstrip estimates; $Z_0=50\,\Omega$ S extraction. Each trace is modelled as a series $R$--$L$--$C$ branch (an open stub, hence $S_{11}\approx0$~dB), and the off-diagonal impedances are an ad hoc $10^{-6}/(j\omega C_m)$ with no TSV coupling. The cross-coupling levels below are therefore set by that scale factor and are \textbf{not a physical prediction}; only passivity and reciprocity are meaningful. Checks: $\max|S-S^T|=9.47\times10^{-19}$, $\sigma_{\max}(S)=0.999594\le 1$.
-\begin{center}
-\begin{tabular}{rrrr}
-\toprule
-$S_{11}$ & $S_{21}$ & $S_{31}$ & $S_{41}$ \\
-\midrule
--0.00 & -71.31 & -65.22 & -65.22 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\textbf{(2) 2D BEM+MTL extraction} (\texttt{bem2d\_capacitance.jl}): constant-panel Laplace BEM with image ground for per-unit-length $C_0,C_{\mathrm{ox}},L=\mu_0\epsilon_0 C_0^{-1}$ on 2-trace cross-section; MTL ABCD at 60~GHz gives $S_{11}\approx -24.9$~dB, $S_{21}\approx -0.04$~dB (30~\textmu m), $S_{21,\mathrm{cross}}\approx -86.1$~dB (Figs.~\ref{fig:image} and~\ref{fig:rlgc}). \textbf{Defensible 2D quasi-static BEM; not 3D full-wave.}
-
-\textbf{(3) simple2 MTL cross-check} (\texttt{tsv\_mtl\_simple2.jl}): TL+via pi-model ABCD. 60~GHz: $S_{11}=-4.49$~dB, $S_{21}=-2.27$~dB, passive/reciprocal. Palace simple2 gives $S_{21}\approx -30.71$~dB stable under refinement but err norm $0.0140>10^{-2}$ and port/model mismatch; \textbf{not a validated cross-check.}
+Two copper traces ($w=2$, $t=1$~\textmu m) lie $h_{\mathrm{ox}}=0.5$~\textmu m above a ground plane at a centre spacing $s=40$~\textmu m in uniform oxide (Fig.~\ref{fig:image}). A constant-panel collocation solver with an image ground gives the capacitance matrices; the multiconductor line equations~\cite{paul} of Fig.~\ref{fig:rlgc} then give, for a line of length 30~\textmu m between $50\,\Omega$ terminations at 60~GHz,
+\[
+S_{11}\approx-24.9~\text{dB},\qquad S_{21}\approx-0.04~\text{dB},\qquad S_{21,\mathrm{cross}}\approx-86.1~\text{dB}.
+\]
+These values carry little information. The line is about $\lambda/80$ long in oxide, so its transmission is necessarily close to 0~dB and $S_{11}$ is the mismatch of an electrically short section of characteristic impedance $\approx24.6\,\Omega$; the cross-coupling is small because the spacing is eighty times the height above ground.
 
 
 \begin{figure}[t]
@@ -660,71 +622,74 @@ the latter assuming skin-depth current on the full trace perimeter. The coupled 
 \begin{equation}
 \frac{d}{dz}\begin{pmatrix}\mathbf{V}\\ \mathbf{I}\end{pmatrix} = -\begin{pmatrix}0 & R'+j\omega L'\\ j\omega C' & 0\end{pmatrix}\begin{pmatrix}\mathbf{V}\\ \mathbf{I}\end{pmatrix}, \label{eq:telegrapher}
 \end{equation}
-whose matrix exponential over the line length gives the chain (ABCD) matrix and, with $Z_0=50\,\Omega$ terminations, the S-parameters. An earlier version of the script used $R'=R_s(2/w+2/t)$, which overstates the resistance by a factor of 18 and produced $S_{21}\approx-0.50$~dB; the values quoted above use the corrected expression.
+whose matrix exponential over the line length gives the chain (ABCD) matrix and, with $Z_0=50\,\Omega$ terminations, the S-parameters.
 
-\subsection{Palace Full-Wave Attempts (Not Yet Validated)}
-
-\textbf{v2 TSV model} (\texttt{test/palace\_tsv\_2port\_v2}): Si/SiO$_2$/Cu/PEC/absorbing, lumped ports. Fixed PEC-on-interface and bottom-gap misclassification. Result: $S_{11}=-7.5\times10^{-5}$~dB, $S_{21}=-257$~dB, error norm 0.909. \textbf{Invalid} (port bridging/mesh).
-
-\textbf{v3 edge-port TSV} (\texttt{test/palace\_tsv\_2port\_v3}): Gmsh OCC fragmentation produced invalid MFEM mesh topology (``Interior triangular face found connecting elements''). \textbf{Blocked}.
-
-\textbf{simple2 edge-port TSV-like} (\texttt{test/palace\_tsv\_simple2}): 1~GHz Order~1: $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB, err norm 0.187, $\max|S-S^T|=1.3\times10^{-9}$, $\sigma_{\max}=0.632$ (passive/reciprocal). 60~GHz: O1 err 0.188; O2 (25k) err 0.0246; O2 (42k) err 0.0205; O2+AMR(1) err 0.0188; O2+AMR(2) $S_{11}=-4.24$~dB, $S_{21}=-30.71$~dB, err norm 0.0140. $S_{21}$ stable across all refinements while MTL gives $-2.27$~dB. \textbf{Discrepancy analysis:} lumped port spans full outer z-extent, exciting radiating/parallel-plate modes absorbed by ABC; S21 stability under refinement indicates model/port-definition mismatch. A trace-to-ground z-restricted port redesign was attempted but produced no valid outer-boundary port faces after OCC BooleanFragments (boundary mesh missing in port corridor), blocking execution. \textbf{Not validated/publication-grade.}
-
-The earlier 4-port Palace run (\texttt{postpro\_tsv\_driven/}) is invalid: mistagged port sidewalls, 93.5\% power loss in lossless domain, $Z_{\mathrm{in}}\approx 84+3.2j\,\Omega$, error norm 0.871.
-
-\subsection{Adversarial Audit Summary}
-
+\paragraph{Panel convergence.} With $n$ panels on each long side and $n/2$ on each short side of a trace:
 \begin{center}
-\begin{tabular}{p{0.22\linewidth}p{0.68\linewidth}}
+\begin{tabular}{rrrr}
 \toprule
-Component & Status \\
+$n$ & $C'_{11}$ (pF/m) & $C'_{12}$ (pF/m) & $Z_c$ ($\Omega$) \\
 \midrule
-Julia BEM script & \textbf{Invalid}. Dead electrostatic solve; wrong port mapping; geometry collision; unphysical $L$ matrix (112/144 negative eigenvalues, $\sim9\times10^6\times$ scaling error); 4/9 zero coupling blocks. \\
-Palace cross-check & \textbf{Invalid}. Broken port tagging; 93.5\% loss in lossless domain; coarse Order 1 mesh; missing Si/SiO$_2$/Cu loss/ground. \\
-gds2mesh & \textbf{Improved}. Micron units, strict Gmsh exit, physical-tag tests, hierarchy flattening, Palace surface tagging, polygon-vertex C API+GDSII vertex storage+Julia polygon writer; 30/30 tests pass. OASIS/full polygon-preserving 3D flow incomplete. \\
-Corrected RLC/MTL baselines & \textbf{Runnable}. Analytical RLC+2D BEM(Laplace)+MTL passive/reciprocal; 2D quasi-static BEM defensible, not 3D full-wave. Simple2 MTL-vs-Palace S21 mismatch unresolved. \\
+8 & 267.18 & $-0.2316$ & 24.65 \\
+16 & 267.75 & $-0.2325$ & 24.60 \\
+32 & 267.83 & $-0.2327$ & 24.60 \\
+64 & 267.78 & $-0.2328$ & 24.60 \\
+128 & 267.72 & $-0.2328$ & 24.61 \\
 \bottomrule
 \end{tabular}
 \end{center}
+The results above use $n=8$. The self-capacitance is stable to $0.2\%$ but does not converge monotonically, as expected of midpoint collocation on a contour with corners.
 
-\section{GDS/OASIS-to-Mesh Workflow}
+\paragraph{Model assumptions.} The dielectric is uniform oxide with no air or silicon, so $C'=\epsilon_r C_0$ exactly. Dielectric and substrate loss are omitted ($G'=0$). The resistance assumes uniform current on the trace perimeter; with the trace this close to ground the current concentrates on the ground-facing side, so $R'$ is underestimated, and ground-plane loss and internal inductance are neglected.
 
-\texttt{gds2mesh}/\texttt{oas2mesh} (VLSI\_LAYOUT \texttt{src/gds2mesh}, commit \texttt{03ec55a}) converts GDSII/OASIS via \texttt{layoutdb} C-API to Gmsh 2D/3D \texttt{.geo}.
+\subsection{Full-Wave Comparison: Status}
 
-\begin{verbatim}
-# GDS/OASIS -> 3D Gmsh .geo (micron model units by default)
-VLSI_LAYOUT/src/gds2mesh/bin/gds2mesh input.gds --dbu 1e-9 --dim 3 --out out.geo
-VLSI_LAYOUT/src/gds2mesh/bin/oas2mesh input.oas --dbu 1e-9 --dim 2 --out out.geo
-gmsh -3 out.geo -o out.msh -format msh2
-\end{verbatim}
+A three-dimensional model of one via joining a top and a bottom trace (silicon with $\sigma=10$~S/m, SiO$_2$, copper, absorbing outer boundary, two $50\,\Omega$ lumped ports) was solved with the finite-element code Palace~\cite{palace}. With second-order elements and two adaptive refinements it gives $S_{11}=-4.24$~dB and $S_{21}=-30.71$~dB at 60~GHz with an error-indicator norm of $0.0140$.
 
-\noindent Verified: gds2mesh tests 30/30 pass; micron-scaled 3D output produces nonzero physical volume tags.
+This is not a validation, and the result is probably not a transmission measurement at all. On a fixed mesh the same model gives $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB at 1~GHz and $S_{11}=-4.43$~dB, $S_{21}=-30.68$~dB at 60~GHz, with a phase of $S_{11}$ of $-0.06^\circ$ at 1~GHz. A response that is real and flat over this range is that of a resistive network, here an input resistance of about $200\,\Omega$. The port faces span the full height of the domain, including the conductive silicon, which is consistent with ports that are shunted by the substrate instead of launching a wave on the trace. Stability of $S_{21}$ under refinement then shows only that this unintended problem is well resolved. A redesign with ports restricted to the trace-to-ground gap has so far failed at the meshing stage.
 
-\section{Required Work Before Submission}
+A lumped model of the same nominal structure (microstrip formulas for the traces and a $\pi$-section for the via~\cite{katti}) gives $S_{21}=-0.14$~dB at 1~GHz and $-2.27$~dB at 60~GHz. Its line parameters are rough estimates, so the disagreement with the full-wave result cannot be assigned to either side. Earlier full-wave attempts and the audit of the first S-parameter scripts are documented in a companion validation report distributed with the code.
+
+\section{Limitations and Future Work}
 
 \begin{enumerate}
-  \item Build geometry-matched, physically complete Palace model (Si/SiO$_2$/Cu/loss, explicit ground return, calibrated lumped/wave ports, absorbing boundary $\ge \lambda_{\mathrm{eff}}/4$ or shielded box).
-  \item Run Palace convergence: Order 1/2/3, mesh refinement, error-indicator norm $<10^{-2}$, passivity $\sigma_{\max}(S)\le 1$, reciprocity, lossless-energy check.
-  \item Replace analytical baseline with defensible extraction: correct Maxwell capacitance (BEM/FEM), frequency-dependent $R(\omega),L(\omega)$, MTL/ABCD S-parameters.
-  \item Validate against analytical/electrostatic baselines first, then broadband 0.1--60~GHz driven S-parameters with identical geometry/materials/ports.
-  \item Complete gds2mesh polygon-vertex preservation for OASIS and 3D extrusion flow; add robust Palace port-surface tagging. C API polygon callbacks, GDSII vertex storage, Julia polygon writer, flattening, and absorbing/PEC tagging are implemented.
+  \item \textbf{Lossy silicon.} At $\sigma=10$~S/m the dielectric relaxation frequency of silicon is about 15~GHz, so substrate conduction matters over most of the band of interest and produces the well-known mode transitions of lines on Si--SiO$_2$~\cite{hasegawa}. The interface equation must be solved with complex permittivity to obtain $G_{12}$ together with $C_{12}$.
+  \item \textbf{Depletion.} The depletion layer has to enter the capacitance matrix as a voltage-dependent region, including the free-boundary problem for non-circular vias.
+  \item \textbf{Inductance and line model for vias.} The capacitances of Section~7 have to be combined with frequency-dependent $R(\omega)$, $L(\omega)$ to give S-parameters of an actual via pair.
+  \item \textbf{Three dimensions.} Via-to-trace coupling and finite via height need the three-dimensional operators, which are unverified.
+  \item \textbf{Full-wave validation.} A model with ports that do not contact the substrate, an explicit ground return, and matching geometry and materials is required, with convergence, passivity and reciprocity checks over 0.1--60~GHz.
+  \item \textbf{Solvability of the coupled system.} A proof for the mixed first/second-kind system is open.
 \end{enumerate}
 
 \section{Conclusion}
 
-This draft documents the CurvilinearTSV formulation, an adversarial audit of the initial 60~GHz S-parameter pipeline, and remediation steps. The initial Julia BEM and Palace S-parameter results are invalid and must not be used. gds2mesh has been improved (micron units, strict Gmsh exit, physical-tag tests, hierarchy flattening, Palace absorbing/PEC surface tagging) and tested (30/30). A corrected analytical RLC baseline is provided with passivity/reciprocity checks. Palace full-wave validation remains not validated (v2 non-physical; v3 mesh-topology abort; simple2 physical but unconverged and mismatched to MTL, error norm 0.0140). No validated 60~GHz cross-check is reported.
+The two-dimensional single-layer formulation with Kress quadrature computes capacitance matrices of curvilinear, liner-coated TSV cross-sections to near rounding error with modest numbers of unknowns, and is verified against every closed form available to us. The cylindrical depletion solution and its series capacitance are given in closed form. What the work does not yet provide is equally definite: no substrate loss, no via-to-trace coupling, and no validated 60~GHz result. The coupled-line numbers reported are for a via-free test structure, and the one converged full-wave result appears to be dominated by substrate-shunted ports.
 
 \appendix
 
-\section{Reproducibility Artifacts}
+\section{Code and Reproducibility}
 
-\begin{itemize}
-\item Invalid BEM script/output: \texttt{CurvilinearTSV/test/tsv\_bem\_fix.jl}, \texttt{tsv\_sparameters\_60ghz.csv}
-\item Corrected baselines: \texttt{tsv\_bem\_corrected.jl}, \texttt{tsv\_sparameters\_60ghz\_corrected.csv}, \texttt{bem2d\_capacitance.jl}, \texttt{tsv\_mtl\_simple2.jl}
-\item Palace invalid run: \texttt{CurvilinearTSV/test/palace\_tsv.geo}, \texttt{palace\_tsv\_driven.json}, \texttt{postpro\_tsv\_driven/port-S.csv}
-\item Palace WIP: \texttt{palace\_tsv\_2port\_v2.*}, \texttt{postpro\_tsv\_2port\_v2/}; \texttt{palace\_tsv\_2port\_v3.*}; \texttt{palace\_tsv\_simple2.*}, \texttt{postpro\_tsv\_simple2/}
-\item gds2mesh: \texttt{VLSI\_LAYOUT/src/gds2mesh/} (commits \texttt{03ec55a}, \texttt{4982ecf}, \texttt{18ca3bc}), 30/30 tests
-\item Comparison audit report: \texttt{CurvilinearTSV/paper/comparison\_report.tex/pdf}
-\end{itemize}
+All numbers in Section~7 are reproduced by the package test suite and the benchmark script, and those of Section~8.1 by the panel script:
+\begin{verbatim}
+julia --project=CurvilinearTSV -e 'using Pkg; Pkg.test()'
+julia --project=CurvilinearTSV CurvilinearTSV/test/tsv_coupling_benchmark.jl
+julia --project=CurvilinearTSV CurvilinearTSV/test/bem2d_capacitance.jl
+\end{verbatim}
+Full-wave inputs and outputs are in the \texttt{test} directory under the names \texttt{palace\_tsv\_simple2*} and \texttt{postpro\_tsv\_simple2*}.
+
+\begin{thebibliography}{99}
+\bibitem{katti} G.~Katti, M.~Stucchi, K.~De~Meyer, and W.~Dehaene, ``Electrical modeling and characterization of through silicon via for three-dimensional ICs,'' \emph{IEEE Trans.\ Electron Devices}, vol.~57, no.~1, pp.~256--262, 2010.
+\bibitem{xu} C.~Xu, H.~Li, R.~Suaya, and K.~Banerjee, ``Compact AC modeling and performance analysis of through-silicon vias in 3-D ICs,'' \emph{IEEE Trans.\ Electron Devices}, vol.~57, no.~12, pp.~3405--3417, 2010.
+\bibitem{bandyopadhyay} T.~Bandyopadhyay, K.~J.~Han, D.~Chung, R.~Chatterjee, M.~Swaminathan, and R.~Tummala, ``Rigorous electrical modeling of through silicon vias (TSVs) with MOS capacitance effects,'' \emph{IEEE Trans.\ Compon.\ Packag.\ Manuf.\ Technol.}, vol.~1, no.~6, pp.~893--903, 2011.
+\bibitem{fastcap} K.~Nabors and J.~White, ``FastCap: a multipole accelerated 3-D capacitance extraction program,'' \emph{IEEE Trans.\ Comput.-Aided Design}, vol.~10, no.~11, pp.~1447--1459, 1991.
+\bibitem{kress} R.~Kress, \emph{Linear Integral Equations}, 3rd~ed. Springer, 2014.
+\bibitem{coltonkress} D.~Colton and R.~Kress, \emph{Inverse Acoustic and Electromagnetic Scattering Theory}, 3rd~ed. Springer, 2013.
+\bibitem{duffy} M.~G.~Duffy, ``Quadrature over a pyramid or cube of integrands with a singularity at a vertex,'' \emph{SIAM J.\ Numer.\ Anal.}, vol.~19, no.~6, pp.~1260--1262, 1982.
+\bibitem{sze} S.~M.~Sze and K.~K.~Ng, \emph{Physics of Semiconductor Devices}, 3rd~ed. Wiley, 2007.
+\bibitem{egg} P.~Esposito, N.~Ghoussoub, and Y.~Guo, \emph{Mathematical Analysis of Partial Differential Equations Modeling Electrostatic MEMS}, Courant Lecture Notes in Mathematics, vol.~20. American Mathematical Society, 2010.
+\bibitem{paul} C.~R.~Paul, \emph{Analysis of Multiconductor Transmission Lines}, 2nd~ed. Wiley, 2008.
+\bibitem{hasegawa} H.~Hasegawa, M.~Furukawa, and H.~Yanai, ``Properties of microstrip line on Si--SiO$_2$ system,'' \emph{IEEE Trans.\ Microw.\ Theory Techn.}, vol.~19, no.~11, pp.~869--881, 1971.
+\bibitem{palace} \emph{Palace: 3D finite element solver for computational electromagnetics}, Amazon Web Services. \url{https://awslabs.github.io/palace/}
+\end{thebibliography}
 
 \end{document}

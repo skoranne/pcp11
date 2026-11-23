@@ -144,14 +144,60 @@ The apparent agreement is coincidental. Both pipelines contain fatal defects and
   \item \textbf{93.5\% power loss in lossless domain:} $\sum_i |S_{i1}|^2=0.065$ with PEC+Air+LossTan=0; $Z_{\mathrm{in}}\approx 84+3j\,\Omega$. Caused by mis-tagged resistive sleeve ports, no ground return, and absorbing boundary at $0.016\lambda_0$.
   \item \textbf{Under-resolved/coarse:} Order~1, 18,780 tets, error-indicator norm 0.871 (target 0.01), single tet across trace thickness.
   \item \textbf{Missing physics:} no Si ($\varepsilon_r=11.7$, $\sigma=10$~S/m), no SiO$_2$, no Cu loss, no return/ground reference; geometry/topology not equivalent to BEM script.
-  \item \textbf{v2/v3/simple2 attempts:} v2 fixed PEC-on-interface and bottom-gap misclassification but remained non-physical ($S_{11}\approx -7.5\times10^{-5}$~dB, $S_{21}\approx -257$~dB, error norm 0.909). v3 edge-port redesign hit Gmsh OCC mesh-topology errors. simple2 completed: 1~GHz $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB, err norm 0.187, passive/reciprocal ($\sigma_{\max}=0.632$); 60~GHz O1 $S_{11}=-4.43$~dB, $S_{21}=-30.68$~dB, err norm 0.188; O2 (25k) err norm 0.0246; O2 (42k) err norm 0.0205; O2+AMR(1) err norm 0.0188; O2+AMR(2) err norm 0.0140; $S_{21}$ stable at $-30.71$~dB. MTL: 1~GHz $S_{21}=-0.144$~dB, 60~GHz $S_{21}=-2.27$~dB. Large $S_{21}$ discrepancy, no convergence; not validated.
+  \item \textbf{v2/v3/simple2 attempts:} v2 fixed PEC-on-interface and bottom-gap misclassification but remained non-physical ($S_{11}\approx -7.5\times10^{-5}$~dB, $S_{21}\approx -257$~dB, error norm 0.909). v3 edge-port redesign hit Gmsh OCC mesh-topology errors. simple2 completed: 1~GHz $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB, err norm 0.187, passive/reciprocal ($\sigma_{\max}=0.632$); 60~GHz O1 $S_{11}=-4.43$~dB, $S_{21}=-30.68$~dB, err norm 0.188; O2 (25k) err norm 0.0246; O2 (42k) err norm 0.0205; O2+AMR(1) err norm 0.0188; O2+AMR(2) err norm 0.0140; $S_{21}$ stable at $-30.71$~dB. MTL: 1~GHz $S_{21}=-0.144$~dB, 60~GHz $S_{21}=-2.27$~dB. Large $S_{21}$ discrepancy; not validated (see Section~\ref{sec:transferred} for the diagnosis).
 \end{itemize}
 
 \subsection*{gds2mesh status (improved)}
 \begin{itemize}
-  \item Fixed: micron model units (\texttt{unit\_scale=1e6}) prevent OpenCASCADE $10^{-7}$ tolerance drops; strict Gmsh exit checks; physical-tag element assertions. Tests: 30/30 pass.
+  \item Fixed: micron model units (\texttt{unit\_scale=1e6}) prevent OpenCASCADE $10^{-7}$ tolerance drops; strict Gmsh exit checks; physical-tag element assertions. Tests: 34/34 pass (rerun 2026-11-22).
   \item Added: hierarchy flattening; Palace absorbing/PEC surface tagging; polygon-vertex C API (\texttt{ldb\_iterate\_polygons/flat}), Julia \texttt{PolyElem}/\texttt{get\_polygons}/\texttt{write\_geo\_2d\_polygons}, GDSII BOUNDARY/PATH/BOX vertex storage.
   \item Remaining gap: OASIS vertex parsing/storage, polygon-preserving 3D extrusion flow, robust port-surface tagging.
+\end{itemize}
+
+\section{Material Transferred from the Main Paper (2026-11-22)}
+\label{sec:transferred}
+The main paper was reduced to the verified two-dimensional capacitance solver. The audit material it previously carried is recorded here.
+
+\subsection*{4-port trace RLC estimate (\texttt{tsv\_bem\_corrected.jl})}
+Ports are outside the keep-out; per-length $R'(\omega)$ with skin effect and microstrip estimates of $L'$, $C'$; $Z_0=50\,\Omega$. Each trace is a series $R$--$L$--$C$ branch (an open stub, hence $S_{11}\approx0$~dB), and the off-diagonal impedances are an ad hoc $10^{-6}/(j\omega C_m)$ with no TSV coupling. The cross-coupling levels ($S_{21}=-71.31$, $S_{31}=S_{41}=-65.22$~dB) are set by that scale factor and are \textbf{not a physical prediction}. Only passivity and reciprocity are meaningful: $\max|S-S^T|=9.47\times10^{-19}$, $\sigma_{\max}(S)=0.999594$.
+
+\subsection*{2D panel BEM + MTL (\texttt{bem2d\_capacitance.jl})}
+Two traces over ground in uniform oxide, 30~\textmu m long: $S_{11}=-24.9$, $S_{21}=-0.04$, cross $-86.1$~dB at 60~GHz. An earlier version used $R'=R_s(2/w+2/t)$, 18 times too large, giving $-22.3/-0.50/-85.9$~dB; the corrected expression is $R_s/(2(w+t))$. The structure contains no TSV and the line is about $\lambda/80$ long, so these numbers are a pipeline exercise only.
+
+\subsection*{simple2 Palace model: diagnosis}
+On a fixed mesh $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB at 1~GHz and $-4.43$, $-30.68$~dB at 60~GHz, with $\arg S_{11}=-0.06^\circ$ at 1~GHz. A real, frequency-independent response is a resistive network (input resistance about $200\,\Omega$). The lumped-port faces span the full $z$-extent of the domain, including silicon at $\sigma=10$~S/m, so the ports are most likely shunted by the substrate. This fits the data better than the earlier attribution to radiating or parallel-plate modes. A $z$-restricted trace-to-ground port produced no valid outer-boundary faces after OCC BooleanFragments. The simple2 MTL script was hard-coded to 1~GHz; at 60~GHz it gives $S_{11}=-4.49$, $S_{21}=-2.27$~dB, and its line parameters are rough estimates.
+
+\subsection*{Status table}
+\begin{center}
+\begin{tabular}{p{0.24\linewidth}p{0.68\linewidth}}
+\toprule
+Component & Status \\
+\midrule
+First Julia BEM script & \textbf{Invalid} (defects listed above). \\
+4-port Palace run & \textbf{Invalid}: mistagged port sidewalls, 93.5\% power loss in a lossless domain, error norm 0.871. \\
+Palace v2 / v3 & v2 \textbf{invalid} ($S_{21}=-257$~dB, error norm 0.909); v3 \textbf{blocked} by mesh topology. \\
+Palace simple2 & Converged (error norm 0.0140) but \textbf{substrate-shunted ports}; not a transmission result. \\
+2D spectral BIE solver & \textbf{Verified} against closed forms (main paper, Section~7); package tests 61/61. \\
+RLC/MTL baselines & Runnable, passive and reciprocal; \textbf{not physical predictions}. \\
+gds2mesh & 34/34 tests; OASIS vertices and polygon-preserving 3D flow incomplete. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{gds2mesh workflow}
+\texttt{gds2mesh}/\texttt{oas2mesh} (VLSI\_LAYOUT \texttt{src/gds2mesh}; commits \texttt{03ec55a}, \texttt{4982ecf}, \texttt{18ca3bc}, \texttt{8b9e99e}) convert GDSII/OASIS through the \texttt{layoutdb} C API to Gmsh \texttt{.geo}:
+\begin{lstlisting}
+gds2mesh input.gds --dbu 1e-9 --dim 3 --out out.geo
+oas2mesh input.oas --dbu 1e-9 --dim 2 --out out.geo
+gmsh -3 out.geo -o out.msh -format msh2
+\end{lstlisting}
+
+\subsection*{Artifacts (under \texttt{CurvilinearTSV/test/})}
+\begin{itemize}
+  \item Invalid first script and output: \texttt{tsv\_bem\_fix.jl}, \texttt{tsv\_sparameters\_60ghz.csv}.
+  \item Baselines: \texttt{tsv\_bem\_corrected.jl}, \texttt{tsv\_sparameters\_60ghz\_corrected.csv}, \texttt{bem2d\_capacitance.jl}, \texttt{tsv\_mtl\_simple2.jl}.
+  \item Invalid 4-port Palace run: \texttt{palace\_tsv.geo}, \texttt{palace\_tsv\_driven.json}, \texttt{postpro\_tsv\_driven/}.
+  \item Later Palace models: \texttt{palace\_tsv\_2port\_v2.*}, \texttt{palace\_tsv\_2port\_v3.*}, \texttt{palace\_tsv\_simple2*}, with matching \texttt{postpro\_*} directories.
 \end{itemize}
 
 \section{Required Remediation Before Publication}
@@ -164,6 +210,6 @@ The apparent agreement is coincidental. Both pipelines contain fatal defects and
 \end{enumerate}
 
 \section{Conclusion}
-\textbf{Do not submit the current S-parameter comparison.} The existing Julia BEM and Palace runs are non-physical. gds2mesh has been improved (micron scaling, strict validation, flattening, basic Palace surface tagging; 30/30 tests) but still needs polygon-vertex preservation and robust port tagging. Publication requires a validated, converged, geometry-matched Palace-vs-Julia cross-check.
+\textbf{Do not submit the current S-parameter comparison.} The existing Julia BEM and Palace runs are non-physical. gds2mesh has been improved (micron scaling, strict validation, flattening, basic Palace surface tagging; 34/34 tests) but still needs polygon-vertex preservation and robust port tagging. Publication requires a validated, converged, geometry-matched Palace-vs-Julia cross-check.
 
 \end{document}
