@@ -163,3 +163,36 @@ using ArnoldiMethod
         @test maximum(abs.(r.dn_in .- E_ox)) / abs(E_ox) < 1e-9
     end
 end
+
+@testset "BIE: high-frequency inductance" begin
+    B = CurvilinearTSV.BIE
+    G = CurvilinearTSV.Geometry
+    um = 1e-6
+    # logarithmic capacity: circle -> R, ellipse -> (a+b)/2
+    @test isapprox(B.logarithmic_capacity(G.Circle2D(0.3um, -0.2um, 5um)), 5um; rtol=1e-12)
+    @test isapprox(B.logarithmic_capacity(G.Ellipse2D(0.0, 0.0, 3um, 0.6um, 0.4); N=128), 1.8um; rtol=1e-10)
+    # teardrop: between inscribed and circumscribed radius, converged
+    ct = G.Teardrop2D(0.0, 0.0, 2.5um, 1um)
+    cap = B.logarithmic_capacity(ct; N=128)
+    @test 2.5um < cap < 3.5um
+    @test isapprox(B.logarithmic_capacity(ct; N=64), cap; rtol=1e-10)
+    # two-wire line: L' = (mu0/pi) acosh(d/2R)
+    R, d = 5um, 20um
+    r = B.hf_inductance_2d([G.Circle2D(0.0, 0.0, R), G.Circle2D(d, 0.0, R)], [2]; N=64)
+    @test isapprox(r.L[1, 1], B.MU0 / pi * acosh(d / (2R)); rtol=1e-12)
+    # G-S-G: signal between two returns has lower inductance than with one
+    r3 = B.hf_inductance_2d([G.Circle2D(-d, 0.0, R), G.Circle2D(0.0, 0.0, R), G.Circle2D(d, 0.0, R)], [1, 3]; N=64)
+    @test r3.L[1, 1] < r.L[1, 1]
+    # partial mutual inductance against the Neumann double integral
+    h, s = 50um, 40um
+    x, w = B.gausslegendre(40)
+    z = 0.5h .* (x .+ 1); wz = 0.5h .* w
+    neumann = B.MU0 / (4pi) * sum(wz[i] * wz[j] / sqrt((z[i] - z[j])^2 + s^2) for i in 1:40, j in 1:40)
+    @test isapprox(B.partial_mutual_inductance(h, s), neumann; rtol=1e-10)
+    # loop inductance of one signal with one return: L11 + L22 - 2M
+    Lp = B.partial_inductance_matrix([(0.0, 0.0), (d, 0.0)], R, 2000um)
+    Ll = B.loop_inductance(Lp, [1], [2])
+    @test isapprox(Ll[1, 1], Lp[1, 1] + Lp[2, 2] - 2Lp[1, 2]; rtol=1e-12)
+    # long conductors: partial-inductance loop value approaches the 2D thin-wire value
+    @test isapprox(Ll[1, 1] / 2000um, B.MU0 / pi * log(d / R); rtol=0.02)
+end

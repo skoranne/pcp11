@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-We describe a Julia implementation of a two-dimensional boundary integral equation (BIE) solver for the per-unit-length capacitance matrix of through-silicon vias (TSVs) with smooth non-circular (curvilinear) cross-sections and dielectric liners. Conductors are treated by a first-kind single-layer equation, liner/substrate interfaces by a second-kind flux-continuity equation, and the logarithmic kernel singularity by the Kress quadrature, which gives geometric convergence. Against closed-form results for two-cylinder coupling, concentric and eccentric liners and layered coaxial cells the solver reaches relative errors of $10^{-13}$ or better with 128 nodes per contour; lined via pairs and teardrop and elliptical cross-sections, which have no closed form, converge to ten digits. We also give the closed-form cylindrical depletion solution with the resulting series liner/depletion capacitance, and verify the solver's constant-charge Poisson option against it. The symbolic identities used in the formulation (fundamental solutions, jump relations, the cylindrical depletion solution, and the logarithmic quadrature weights) were checked by computer algebra. The scope is deliberately limited: the model is electrostatic, two-dimensional and uses real permittivities. Lossy silicon, coupling to redistribution traces (which is three-dimensional) and a validated full-wave comparison at 60~GHz are not yet available; a preliminary coupled-line calculation and the status of the full-wave comparison are reported as such.
+We describe a Julia implementation of a two-dimensional boundary integral equation (BIE) solver for the per-unit-length capacitance matrix of through-silicon vias (TSVs) with smooth non-circular (curvilinear) cross-sections and dielectric liners. Conductors are treated by a first-kind single-layer equation, liner/substrate interfaces by a second-kind flux-continuity equation, and the logarithmic kernel singularity by the Kress quadrature, which gives geometric convergence. Against closed-form results for two-cylinder coupling, concentric and eccentric liners and layered coaxial cells the solver reaches relative errors of $10^{-13}$ or better with 128 nodes per contour; lined via pairs and teardrop and elliptical cross-sections, which have no closed form, converge to ten digits. We also give the closed-form cylindrical depletion solution with the resulting series liner/depletion capacitance, and verify the solver's constant-charge Poisson option against it. The symbolic identities used in the formulation (fundamental solutions, jump relations, the cylindrical depletion solution, and the logarithmic quadrature weights) were checked by computer algebra. The scope is deliberately limited: the model is electrostatic, two-dimensional and uses real permittivities. Lossy silicon, coupling to redistribution traces (which is three-dimensional) and a validated full-wave comparison at 60~GHz are not yet available; a preliminary coupled-line calculation and the status of the full-wave comparison are reported as such. The same equations give the high-frequency inductance of curvilinear conductors, and a 100-lane channel model with teardrop vias and bumps and rectilinear traces is used to compute S-parameters and eye diagrams at 6.4 and 9.6~Gb/s; that model is not validated.
 \end{abstract}
 
 \section{Introduction}
@@ -46,10 +46,11 @@ Boundary element capacitance extraction is well established~\cite{fastcap}, usua
 \begin{itemize}
 \item a single-layer formulation for several conductors and dielectric interfaces with a neutrality constraint (Section~2), implemented for circular, elliptical, teardrop and Fourier-series contours (Section~3);
 \item the closed-form cylindrical depletion solution and series liner/depletion capacitance (Section~4);
-\item verification against closed forms to near rounding error, and converged reference values for lined and curvilinear configurations (Section~7).
+\item verification against closed forms to near rounding error, and converged reference values for lined and curvilinear configurations (Section~7);
+\item high-frequency inductance of curvilinear conductors from the same equations, and a 100-lane channel model built on it (Section~\ref{sec:hbm}).
 \end{itemize}
 
-\paragraph{Scope.} The solver is electrostatic and two-dimensional: every conductor is assumed invariant along the via axis and all permittivities are real. It therefore gives via-to-via and via-to-liner capacitance in the cross-section plane. It does not treat substrate conductivity, and it cannot represent coupling between a via and the redistribution traces of Fig.~\ref{fig:setting}, which run perpendicular to the via. Section~8 reports a preliminary 60~GHz coupled-line calculation for a pair of traces and the unresolved state of a full-wave comparison; neither is a validated prediction for a TSV channel. Section~9 lists what remains to be done.
+\paragraph{Scope.} The solver is electrostatic and two-dimensional: every conductor is assumed invariant along the via axis and all permittivities are real. It therefore gives via-to-via and via-to-liner capacitance in the cross-section plane. It does not treat substrate conductivity, and it cannot represent coupling between a via and the redistribution traces of Fig.~\ref{fig:setting}, which run perpendicular to the via. Section~8 reports a preliminary 60~GHz coupled-line calculation for a pair of traces and the unresolved state of a full-wave comparison; neither is a validated prediction for a TSV channel. Section~\ref{sec:hbm} extends the extractor to high-frequency inductance and assembles a 100-lane channel model with eye diagrams, which is unvalidated, and Section~\ref{sec:limits} lists what remains to be done.
 
 
 \begin{figure}[t]
@@ -473,7 +474,7 @@ The solver is the \texttt{BIE} submodule of the Julia package \texttt{Curvilinea
 
 \subsection{Package Regression Suite}
 
-The package regression suite (\texttt{test/runtests.jl}, 61/61 passing on the CPU backend) covers backend dispatch, geometry construction and sampling, and the two-dimensional integral solver: contour discretization (unit normals, $\oint\kappa\,ds=2\pi$), the Kress weights, the identity $K1=-\tfrac12$ on curvilinear contours, the closed-form coupling cases below, and the cylindrical depletion solution. The same cases are printed with their convergence history by \texttt{test/tsv\_coupling\_benchmark.jl}.
+The package regression suite (\texttt{test/runtests.jl}, 70/70 passing on the CPU backend) covers backend dispatch, geometry construction and sampling, and the two-dimensional integral solver: contour discretization (unit normals, $\oint\kappa\,ds=2\pi$), the Kress weights, the identity $K1=-\tfrac12$ on curvilinear contours, the closed-form coupling cases below, and the cylindrical depletion solution. The same cases are printed with their convergence history by \texttt{test/tsv\_coupling\_benchmark.jl}.
 
 \subsection{TSV-to-TSV and TSV-to-Liner Coupling Against Closed Forms}
 
@@ -650,12 +651,156 @@ This is not a validation, and the result is probably not a transmission measurem
 
 A lumped model of the same nominal structure (microstrip formulas for the traces and a $\pi$-section for the via~\cite{katti}) gives $S_{21}=-0.14$~dB at 1~GHz and $-2.27$~dB at 60~GHz. Its line parameters are rough estimates, so the disagreement with the full-wave result cannot be assigned to either side. Earlier full-wave attempts and the audit of the first S-parameter scripts are documented in a companion validation report distributed with the code.
 
+\section{High-Frequency Inductance and an HBM-Style Channel Model}
+\label{sec:hbm}
+
+This section extends the extractor to inductance and assembles a 100-lane channel of the kind used between a logic die and a stacked memory. The inductance formulas are verified against closed forms. The channel itself is a model result: its dimensions are assumed, and it has not been compared with a full-wave solution or a measurement.
+
+\subsection{Inductance from the Same Integral Equations}
+
+In the skin-effect limit the current flows on the conductor surfaces and each surface is a line of constant vector potential $A_z$. This is the electrostatic boundary value problem, so the per-unit-length loop inductance matrix of the signal conductors, with the return conductors grounded, is
+\begin{equation}
+L' = \mu_0\epsilon_0\,\bigl(C'_0\bigr)^{-1},
+\end{equation}
+where $C'_0$ is the vacuum capacitance matrix of Section~2 restricted to the signal conductors. Proximity effect is included exactly. For a single non-circular conductor the radius of the equivalent circle is the logarithmic capacity of its contour, which the solver obtains from $S\rho+\phi_\infty=0$, $\int\rho\,dS=1$ as $\exp(2\pi\phi_\infty)$. The computed value is $R$ for a circle and $(a+b)/2$ for an ellipse to $10^{-10}$, and $3.021$~\textmu m for the teardrop via used below ($R=2.5$, $h=1$~\textmu m). For conductors of finite length $h$ the partial inductance between parallel filaments at distance $d$~\cite{paul} is
+\begin{equation}
+M(h,d)=\frac{\mu_0 h}{2\pi}\left[\ln\!\left(\frac{h}{d}+\sqrt{1+\frac{h^2}{d^2}}\right)-\sqrt{1+\frac{d^2}{h^2}}+\frac{d}{h}\right],
+\end{equation}
+with the self term evaluated at the equivalent radius; a loop matrix follows by letting the return conductors share the return current. The regression suite checks the two-wire line $L'=(\mu_0/\pi)\cosh^{-1}(d/2R)$ to $10^{-12}$ and $M$ against the Neumann double integral to $10^{-10}$.
+
+\subsection{Channel Description}
+
+The channel (script \texttt{test/hbm\_channel.jl}) has 100 signal lanes. Each lane runs from a driver along a top-metal trace and then up a stack of eight dies to a receiver on the top die:
+\begin{center}
+{\small\begin{tabular}{p{0.26\linewidth}p{0.66\linewidth}}
+\toprule
+Element & Model and assumed values \\
+\midrule
+Driver, receiver & $40\,\Omega$ source; high-impedance receiver \\
+Traces (rectilinear) & 100 parallel lines, $2\times2$~\textmu m, pitch 6~\textmu m, 2~\textmu m above a ground plane, oxide, length 3~mm; panel solver with image ground \\
+Via array & $15\times10$ at 40~\textmu m pitch, every third column grounded: 100 signal and 50 ground vias \\
+Microbumps (curvilinear) & teardrop section $R=10$, $h=2.5$~\textmu m at mid height, 20~\textmu m tall, underfill $\epsilon_r=3.6$ \\
+TSVs (curvilinear) & teardrop $R=2.5$, $h=1$~\textmu m, 0.5~\textmu m oxide liner, 50~\textmu m tall, silicon $\epsilon_r=11.7$, $\sigma=10$~S/m \\
+Die load & 0.15~pF per lane at each of 8 dies \\
+\bottomrule
+\end{tabular}}
+\end{center}
+Bumps and vias are treated with the spectral solver on their teardrop contours. The via admittance per unit length is the liner capacitance in series with the conducting-silicon network between all 150 vias,
+\begin{equation}
+Y' = j\omega C_{\mathrm{ox}} I - (j\omega C_{\mathrm{ox}})^2\bigl(Y_{\mathrm{si}}+j\omega C_{\mathrm{ox}} I\bigr)^{-1},\qquad
+Y_{\mathrm{si}}=\Bigl(\frac{\sigma_{\mathrm{Si}}}{\epsilon_{\mathrm{Si}}}+j\omega\Bigr)C_{\mathrm{si}},
+\end{equation}
+with $C_{\mathrm{si}}$ the capacitance matrix of the liner outer surfaces in silicon. Each section is a multiconductor line~\eqref{eq:telegrapher}, and the chain matrix of the channel is $T=T_{\mathrm{trace}}\,(T_{\mathrm{bump}}T_{\mathrm{via}}T_{\mathrm{load}})^8$.
+
+\subsection{Extracted Parameters}
+
+\begin{center}
+{\small\begin{tabular}{lr}
+\toprule
+Quantity (centre lane) & Value \\
+\midrule
+Via loop inductance, 2D integral equation & 630~nH/m (31.5~pH per die) \\
+Via loop inductance, partial inductances over the 560~\textmu m stack & 618~nH/m \\
+Nearest-neighbour via mutual / self inductance & 0.22--0.23 \\
+Via liner capacitance (teardrop) & 1424~pF/m (71~fF per die) \\
+Bump inductance, capacitance & 5.5~pH, 3.7~fF \\
+Trace $C'$, $L'$, characteristic impedance & 150.5~pF/m, 310~nH/m, 45.4~$\Omega$ \\
+Trace DC resistance & 4.31~$\Omega$/mm \\
+\bottomrule
+\end{tabular}}
+\end{center}
+The two inductance models agree to 2\%, and the via inductance changes by $3\times10^{-15}$ when the nodes per contour are doubled from 16 to 32.
+
+\subsection{S-Parameters and Eye Diagrams}
+
+The 200-port S-matrix ($50\,\Omega$) is reciprocal to $8\times10^{-15}$ and its largest singular value is $1.000000$ at the sampled frequencies. For the centre lane (Fig.~\ref{fig:hbm-s}):
+\begin{center}
+{\small\begin{tabular}{rrrrr}
+\toprule
+$f$ (GHz) & $S_{11}$ (dB) & $S_{21}$ (dB) & NEXT (dB) & FEXT (dB) \\
+\midrule
+3.2 & $-11.3$ & $-4.0$ & $-23.9$ & $-35.7$ \\
+4.8 & $-10.1$ & $-5.2$ & $-20.0$ & $-33.1$ \\
+12.8 & $-6.1$ & $-7.2$ & $-17.9$ & $-30.0$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{figs/hbm_sparams.png}
+\caption{Centre-lane S-parameters of the 100-lane channel model, with near- and far-end crosstalk to the adjacent lane, and the voltage transfer with a $40\,\Omega$ driver and open receiver. Dotted lines mark the Nyquist frequencies of 6.4 and 9.6~Gb/s.}
+\label{fig:hbm-s}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/hbm_eye.png}
+\caption{Eye diagrams at the receiver of the centre lane, computed from the frequency response of the channel model with 4000 random NRZ bits and a 20\% rise time, without equalization. Left: the victim alone (inter-symbol interference). Right: all 99 other lanes switching with independent data.}
+\label{fig:hbm-eye}
+\end{figure}
+
+The eye diagrams of Fig.~\ref{fig:hbm-eye} are obtained from the voltage transfer of the centre lane to every driver by inverse Fourier transform and superposition of bit responses:
+\begin{center}
+{\small\begin{tabular}{rlrr}
+\toprule
+Rate (Gb/s) & Aggressors & Eye height / swing & Eye width (UI) \\
+\midrule
+6.4 & none & 0.61 & 0.81 \\
+6.4 & 99 lanes & 0.49 & 0.70 \\
+9.6 & none & 0.39 & 0.62 \\
+9.6 & 99 lanes & 0.27 & 0.41 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+These are worst-case openings over a finite random sequence, not bit-error-rate contours. In this model the total series via inductance is about $0.3$~nH ($9\,\Omega$ at 4.8~GHz) against a total shunt load of about $1.8$~pF ($18\,\Omega$ at 4.8~GHz), driven through $40\,\Omega$ and $13\,\Omega$ of trace resistance.
+
+\subsection{Scaling and Limits of the Channel Model}
+
+At 100 lanes the extraction takes 18~s and the 1025-point sweep 6~min, with dense matrices and a cost per frequency that grows as the cube of the lane count. Arrays of $10^6$ lanes were not attempted. The extracted couplings indicate how they could be reached: the via inductive coupling falls below 1\% of the self term beyond 165~\textmu m (24 neighbours) and the trace coupling beyond 24~\textmu m (8 neighbours), so a model that keeps only a window of neighbours would be banded. That truncation is not implemented or tested.
+
+The model applies a per-unit-length cross-section to 20~\textmu m bumps and to the transitions between sections, where the fields are three-dimensional; it uses one mid-height cross-section for a tapered bump; it omits depletion, ground-plane loss and power-delivery noise; all traces have the same length; and the silicon is a circuit network between via surfaces, not a field solution with complex permittivity.
+
+\section{Corner Singularities and Tapered Junctions}
+\label{sec:corner}
+
+Pads are commonly joined to traces by a taper (a teardrop) instead of a square junction. The following local result states what the taper removes.
+
+\begin{proposition}
+Let a conductor have a corner of interior angle $\alpha>\pi$ (a re-entrant corner, as where a trace meets a pad), and let the surrounding medium occupy the complementary angle $\beta=2\pi-\alpha<\pi$. Near the corner, at distance $r$:
+\begin{enumerate}
+\item the current density in the conductor behaves as $r^{\pi/\alpha-1}$ and is unbounded;
+\item the stress in the conductor with traction-free faces behaves as $r^{\lambda-1}$, with $\lambda\in(\tfrac12,1)$ the smallest positive root of $\sin\lambda\alpha+\lambda\sin\alpha=0$~\cite{williams}, and is unbounded;
+\item the velocity of a pressure-driven flow in the surrounding medium (Darcy or Hele-Shaw flow, no flux through the wall) behaves as $r^{\pi/\beta-1}$ and vanishes.
+\end{enumerate}
+For $\alpha=\beta=\pi$, a tangent taper, all three exponents are zero.
+\end{proposition}
+\begin{proof}
+For (1) and (3) the potential is harmonic with zero normal derivative on both faces of a wedge of angle $\gamma$; the separable solutions are $r^{\nu}\cos\nu\theta$ with $\nu=k\pi/\gamma$, and the gradient of the leading term $k=1$ scales as $r^{\pi/\gamma-1}$. Take $\gamma=\alpha$ for the current and $\gamma=\beta$ for the flow. Statement (2) is Williams' eigenvalue equation for the symmetric mode of a wedge with free faces.
+\end{proof}
+
+\begin{center}
+{\small\begin{tabular}{rrrr}
+\toprule
+Corner angle $\alpha$ & Current density & Stress & Flow velocity outside \\
+\midrule
+$270^\circ$ (square junction) & $r^{-0.333}$ & $r^{-0.456}$ & $r^{+1.000}$ \\
+$240^\circ$ & $r^{-0.250}$ & $r^{-0.384}$ & $r^{+0.500}$ \\
+$210^\circ$ & $r^{-0.143}$ & $r^{-0.248}$ & $r^{+0.200}$ \\
+$180^\circ$ (tangent taper) & bounded & bounded & non-zero \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+A square junction therefore concentrates current and stress without bound in the linear model, and leaves a stagnant corner in any fluid that must flow past it, where gas or residue is not swept away; a taper removes all three effects. This is a local, linear, two-dimensional statement. It does not show that production shapes are chosen for these reasons, and it does not quantify reliability or void formation. It also does not apply to the via cross-section itself: the teardrop contour of Section~3 is smooth, has no corner, and is used here as a given shape.
+
 \section{Limitations and Future Work}
+\label{sec:limits}
 
 \begin{enumerate}
   \item \textbf{Lossy silicon.} At $\sigma=10$~S/m the dielectric relaxation frequency of silicon is about 15~GHz, so substrate conduction matters over most of the band of interest and produces the well-known mode transitions of lines on Si--SiO$_2$~\cite{hasegawa}. The interface equation must be solved with complex permittivity to obtain $G_{12}$ together with $C_{12}$.
   \item \textbf{Depletion.} The depletion layer has to enter the capacitance matrix as a voltage-dependent region, including the free-boundary problem for non-circular vias.
-  \item \textbf{Inductance and line model for vias.} The capacitances of Section~7 have to be combined with frequency-dependent $R(\omega)$, $L(\omega)$ to give S-parameters of an actual via pair.
+  \item \textbf{Channel model validation.} The channel of Section~\ref{sec:hbm} needs a full-wave or measured reference, three-dimensional treatment of bumps and transitions, and a windowed formulation to reach large arrays.
   \item \textbf{Three dimensions.} Via-to-trace coupling and finite via height need the three-dimensional operators, which are unverified.
   \item \textbf{Full-wave validation.} A model with ports that do not contact the substrate, an explicit ground return, and matching geometry and materials is required, with convergence, passivity and reciprocity checks over 0.1--60~GHz.
   \item \textbf{Solvability of the coupled system.} A proof for the mixed first/second-kind system is open.
@@ -663,7 +808,7 @@ A lumped model of the same nominal structure (microstrip formulas for the traces
 
 \section{Conclusion}
 
-The two-dimensional single-layer formulation with Kress quadrature computes capacitance matrices of curvilinear, liner-coated TSV cross-sections to near rounding error with modest numbers of unknowns, and is verified against every closed form available to us. The cylindrical depletion solution and its series capacitance are given in closed form. What the work does not yet provide is equally definite: no substrate loss, no via-to-trace coupling, and no validated 60~GHz result. The coupled-line numbers reported are for a via-free test structure, and the one converged full-wave result appears to be dominated by substrate-shunted ports.
+The two-dimensional single-layer formulation with Kress quadrature computes capacitance matrices of curvilinear, liner-coated TSV cross-sections to near rounding error with modest numbers of unknowns, and is verified against every closed form available to us. The cylindrical depletion solution and its series capacitance are given in closed form. What the work does not yet provide is equally definite: no substrate loss, no via-to-trace coupling, and no validated 60~GHz result. The coupled-line numbers of Section~8 are for a via-free test structure, the one converged full-wave result appears to be dominated by substrate-shunted ports, and the 100-lane channel model of Section~\ref{sec:hbm} rests on assumed dimensions and has no independent reference.
 
 \appendix
 
@@ -672,6 +817,8 @@ The two-dimensional single-layer formulation with Kress quadrature computes capa
 All numbers in Section~7 are reproduced by the package test suite and the benchmark script, and those of Section~8.1 by the panel script:
 \begin{verbatim}
 julia --project=CurvilinearTSV -e 'using Pkg; Pkg.test()'
+julia --project=CurvilinearTSV CurvilinearTSV/test/hbm_channel.jl
+python3 CurvilinearTSV/test/hbm_eye.py CurvilinearTSV/test/hbm_channel_out
 julia --project=CurvilinearTSV CurvilinearTSV/test/tsv_coupling_benchmark.jl
 julia --project=CurvilinearTSV CurvilinearTSV/test/bem2d_capacitance.jl
 \end{verbatim}
@@ -689,6 +836,7 @@ Full-wave inputs and outputs are in the \texttt{test} directory under the names 
 \bibitem{egg} P.~Esposito, N.~Ghoussoub, and Y.~Guo, \emph{Mathematical Analysis of Partial Differential Equations Modeling Electrostatic MEMS}, Courant Lecture Notes in Mathematics, vol.~20. American Mathematical Society, 2010.
 \bibitem{paul} C.~R.~Paul, \emph{Analysis of Multiconductor Transmission Lines}, 2nd~ed. Wiley, 2008.
 \bibitem{hasegawa} H.~Hasegawa, M.~Furukawa, and H.~Yanai, ``Properties of microstrip line on Si--SiO$_2$ system,'' \emph{IEEE Trans.\ Microw.\ Theory Techn.}, vol.~19, no.~11, pp.~869--881, 1971.
+\bibitem{williams} M.~L.~Williams, ``Stress singularities resulting from various boundary conditions in angular corners of plates in extension,'' \emph{J.\ Appl.\ Mech.}, vol.~19, pp.~526--528, 1952.
 \bibitem{palace} \emph{Palace: 3D finite element solver for computational electromagnetics}, Amazon Web Services. \url{https://awslabs.github.io/palace/}
 \end{thebibliography}
 

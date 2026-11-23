@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.24 (TeX Live 2022) (preloaded format=pdflatex 2022.12.12)  22 NOV 2026 20:55
+This is pdfTeX, Version 3.141592653-2.6-1.40.24 (TeX Live 2022) (preloaded format=pdflatex 2022.12.12)  22 NOV 2026 21:37
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -942,33 +942,54 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 {/usr/local/texlive/2022/texmf-var/fonts/map/pdftex/updmap/pdftex.map}] [2] [3]
  [4] [5]
 [6] [7] [8]
-Overfull \hbox (8.57935pt too wide) in paragraph at lines 478--478
+Overfull \hbox (8.57935pt too wide) in paragraph at lines 479--479
 []\OT1/cmr/bx/n/14.4 TSV-to-TSV and TSV-to-Liner Cou-pling Against Closed Forms
  
  []
 
 [9]
-Package pgfplots info on input line 505: Using 'lua backend=false' for axis: ym
+Package pgfplots info on input line 506: Using 'lua backend=false' for axis: ym
 ode=log unsupported (yet).
- [10] [11] [12] [13]
-Overfull \hbox (4.3669pt too wide) in paragraph at lines 678--679
+ [10] [11] [12]
+Overfull \hbox (8.40477pt too wide) in paragraph at lines 654--654
+[]\OT1/cmr/bx/n/17.28 High-Frequency In-duc-tance and an HBM-Style Chan-
+ []
+
+[13]
+Overfull \hbox (7.44925pt too wide) in paragraph at lines 698--711
+ [] 
+ []
+
+[14]
+<figs/hbm_sparams.png, id=356, 448.074pt x 281.853pt>
+File: figs/hbm_sparams.png Graphic file (type png)
+<use figs/hbm_sparams.png>
+Package pdftex.def Info: figs/hbm_sparams.png  used on input line 731.
+(pdftex.def)             Requested size: 338.22418pt x 212.75685pt.
+<figs/hbm_eye.png, id=358, 664.45888pt x 476.982pt>
+File: figs/hbm_eye.png Graphic file (type png)
+<use figs/hbm_eye.png>
+Package pdftex.def Info: figs/hbm_eye.png  used on input line 738.
+(pdftex.def)             Requested size: 446.26582pt x 320.35503pt.
+ [15 <./figs/hbm_sparams.png>] [16 <./figs/hbm_eye.png>] [17] [18]
+Overfull \hbox (4.3669pt too wide) in paragraph at lines 825--826
 \OT1/cmr/m/n/12 Full-wave in-puts and out-puts are in the \OT1/cmtt/m/n/12 test
  \OT1/cmr/m/n/12 di-rec-tory un-der the names \OT1/cmtt/m/n/12 palace[]tsv[]sim
 ple2*
  []
 
-[14] [15] (./main.aux)
+[19] [20] (./main.aux)
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 5858ECA139C9EF518B0CE14518EF3F25;5420.
+(rerunfilecheck)             Checksum: 578A0398E78D3954A05D7936B6C5221D;7118.
  ) 
 Here is how much of TeX's memory you used:
- 47101 strings out of 478268
- 1215234 string characters out of 5846346
- 1832031 words of memory out of 5000000
- 64619 multiletter control sequences out of 15000+600000
+ 47152 strings out of 478268
+ 1215942 string characters out of 5846346
+ 1833918 words of memory out of 5000000
+ 64644 multiletter control sequences out of 15000+600000
  486142 words of font info for 90 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 84i,19n,80p,1559b,2308s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,19n,80p,1820b,2308s stack positions out of 10000i,1000n,20000p,200000b,200000s
 {/usr/local/texlive/2022/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc
 }</usr/local/texlive/2022/texmf-dist/fonts/type1/public/amsfonts/cm/cmbsy10.pfb
 ></usr/local/texlive/2022/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb>
@@ -995,10 +1016,10 @@ t/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2022/texmf
 -dist/fonts/type1/public/cm-super/sfrm1000.pfb></usr/local/texlive/2022/texmf-d
 ist/fonts/type1/public/cm-super/sfrm1095.pfb></usr/local/texlive/2022/texmf-dis
 t/fonts/type1/public/cm-super/sfrm1200.pfb>
-Output written on main.pdf (15 pages, 387740 bytes).
+Output written on main.pdf (20 pages, 661547 bytes).
 PDF statistics:
- 465 PDF objects out of 1000 (max. 8388607)
- 389 compressed objects within 4 object streams
- 118 named destinations out of 1000 (max. 500000)
- 229 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 544 PDF objects out of 1000 (max. 8388607)
+ 458 compressed objects within 5 object streams
+ 140 named destinations out of 1000 (max. 500000)
+ 295 words of extra memory for PDF output out of 10000 (max. 10000000)
 

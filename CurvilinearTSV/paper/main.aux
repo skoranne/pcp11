@@ -23,14 +23,14 @@
 \citation{kress}
 \citation{coltonkress}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver. The two-dimensional formulation of this paper covers the via-to-via coupling in the cross-section plane; coupling to the traces, which run perpendicular to the vias, is three-dimensional and outside its scope.}}{2}{figure.1}\protected@file@percent }
-\newlabel{fig:setting}{{1}{2}{Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver. The two-dimensional formulation of this paper covers the via-to-via coupling in the cross-section plane; coupling to the traces, which run perpendicular to the vias, is three-dimensional and outside its scope}{figure.1}{}}
 \@writefile{toc}{\contentsline {paragraph}{Scope.}{2}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Mathematical Foundation}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Green's Identities and Fundamental Solutions}{2}{subsection.2.1}\protected@file@percent }
 \citation{kress}
-\citation{kress}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Mathematical Foundation}{3}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Green's Identities and Fundamental Solutions}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver. The two-dimensional formulation of this paper covers the via-to-via coupling in the cross-section plane; coupling to the traces, which run perpendicular to the vias, is three-dimensional and outside its scope.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:setting}{{1}{3}{Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver. The two-dimensional formulation of this paper covers the via-to-via coupling in the cross-section plane; coupling to the traces, which run perpendicular to the vias, is three-dimensional and outside its scope}{figure.1}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Boundary Integral Equations}{3}{subsection.2.2}\protected@file@percent }
+\citation{kress}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Exact Boundary Jump Relations}{4}{subsection.2.3}\protected@file@percent }
 \newlabel{eq:jumpD}{{10}{4}{Exact Boundary Jump Relations}{equation.2.10}{}}
 \newlabel{eq:jumpS}{{11}{4}{Exact Boundary Jump Relations}{equation.2.11}{}}
@@ -40,30 +40,30 @@
 \newlabel{eq:bie-neut}{{15}{4}{Multi-Conductor, Multi-Dielectric Formulation}{equation.2.15}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Boundary integral setting. (a) A smooth star-shaped boundary $\Gamma $ (here $r(\theta )=R+c_3\qopname  \relax o{cos}3\theta $) with outward normal $\mathbf  {n}$; the layer potentials are evaluated at $\mathbf  {x}$ by integrating over source points $\mathbf  {y}$ at distance $r=|\mathbf  {x}-\mathbf  {y}|$, and their limits from the exterior ($+$) and interior ($-$) sides differ by the jump relations\nobreakspace  {}\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:jumpD}\unskip \@@italiccorr )}}--\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:jumpS}\unskip \@@italiccorr )}}. (b) Two TSV conductors at prescribed potentials (solid contours, first-kind equation) surrounded by liner/silicon interfaces (dashed contours, second-kind flux-continuity equation); the unknown is an equivalent charge density $\rho $ on every contour.}}{5}{figure.2}\protected@file@percent }
 \newlabel{fig:bie}{{2}{5}{Boundary integral setting. (a) A smooth star-shaped boundary $\Gamma $ (here $r(\theta )=R+c_3\cos 3\theta $) with outward normal $\mathbf {n}$; the layer potentials are evaluated at $\mathbf {x}$ by integrating over source points $\mathbf {y}$ at distance $r=|\mathbf {x}-\mathbf {y}|$, and their limits from the exterior ($+$) and interior ($-$) sides differ by the jump relations~\eqref {eq:jumpD}--\eqref {eq:jumpS}. (b) Two TSV conductors at prescribed potentials (solid contours, first-kind equation) surrounded by liner/silicon interfaces (dashed contours, second-kind flux-continuity equation); the unknown is an equivalent charge density $\rho $ on every contour}{figure.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3}Curvilinear Geometry}{5}{section.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}2D Curvilinear Contours}{5}{subsection.3.1}\protected@file@percent }
 \citation{kress}
 \citation{sze}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Curvilinear Geometry}{6}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}2D Curvilinear Contours}{6}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Star-Shaped Fourier Contours}{6}{subsection.3.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}3D Surfaces}{6}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Physics Models}{6}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Voltage-Dependent Depletion Capacitance}{6}{subsection.4.1}\protected@file@percent }
 \citation{katti}
 \citation{bandyopadhyay}
 \citation{sze}
 \citation{egg}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Physics Models}{7}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Voltage-Dependent Depletion Capacitance}{7}{subsection.4.1}\protected@file@percent }
 \newlabel{eq:phidep}{{26}{7}{Voltage-Dependent Depletion Capacitance}{equation.4.26}{}}
 \newlabel{eq:ctsv}{{29}{7}{Depletion Capacitance}{equation.4.29}{}}
 \@writefile{toc}{\contentsline {paragraph}{Limitations of the depletion model.}{7}{section*.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Numerical Implementation}{7}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Quadrature Rules}{7}{subsection.5.1}\protected@file@percent }
 \citation{kress}
 \citation{coltonkress}
 \citation{duffy}
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Voltage-dependent depletion around a TSV. (a) A positive via voltage repels holes and leaves a ring of ionized acceptors (negative space charge) between the liner at $r_{\mathrm  {ox}}$ and the depletion edge $r_{\mathrm  {dep}}$; the radial field terminates on that charge. (b) The corresponding potential: constant in the copper, logarithmic across the liner, following\nobreakspace  {}\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:phidep}\unskip \@@italiccorr )}} in the depleted silicon and meeting the neutral substrate with zero value and zero slope. Raising $V$ pushes $r_{\mathrm  {dep}}$ outward and lowers the series capacitance\nobreakspace  {}\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:ctsv}\unskip \@@italiccorr )}}.}}{8}{figure.3}\protected@file@percent }
 \newlabel{fig:depletion}{{3}{8}{Voltage-dependent depletion around a TSV. (a) A positive via voltage repels holes and leaves a ring of ionized acceptors (negative space charge) between the liner at $r_{\mathrm {ox}}$ and the depletion edge $r_{\mathrm {dep}}$; the radial field terminates on that charge. (b) The corresponding potential: constant in the copper, logarithmic across the liner, following~\eqref {eq:phidep} in the depleted silicon and meeting the neutral substrate with zero value and zero slope. Raising $V$ pushes $r_{\mathrm {dep}}$ outward and lowers the series capacitance~\eqref {eq:ctsv}}{figure.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Numerical Implementation}{8}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Quadrature Rules}{8}{subsection.5.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.2}3D Duffy Singularity Cancellation}{8}{subsection.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Adaptive Near-Panel Refinement}{8}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Adaptive Near-Panel Refinement}{9}{subsection.5.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {6}Implementation Status}{9}{section.6}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {7}Verification of the Boundary Integral Formulation}{9}{section.7}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Package Regression Suite}{9}{subsection.7.1}\protected@file@percent }
@@ -72,21 +72,38 @@
 \newlabel{fig:convergence}{{4}{10}{Convergence of the computed TSV-to-TSV capacitance to the exact two-cylinder value (inset) as the number of quadrature nodes per contour doubles. Closer vias concentrate the charge on the facing sides and need more nodes, but the convergence stays geometric}{figure.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Liner and Curvilinear Coupling}{10}{subsection.7.3}\protected@file@percent }
 \citation{paul}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Cross-section solved by the 2D panel BEM (not to scale; $w=2$, $t=1$, $h_{\mathrm  {ox}}=0.5$, $s=40$\nobreakspace  {}\textmu m). The ground plane is removed and replaced by mirror conductors carrying the opposite charge, so that each constant-strength panel contributes $-\frac  {\sigma \ell }{2\pi \epsilon }\left (\qopname  \relax o{ln}r-\qopname  \relax o{ln}r_{\mathrm  {im}}\right )$ at a collocation point (dots). Driving one trace to 1\nobreakspace  {}V with the other grounded gives one column of the capacitance matrix: the charge returned to the ground plane sets $C_{11}$ and the small charge induced on the neighbour sets $C_{12}$.}}{11}{figure.5}\protected@file@percent }
-\newlabel{fig:image}{{5}{11}{Cross-section solved by the 2D panel BEM (not to scale; $w=2$, $t=1$, $h_{\mathrm {ox}}=0.5$, $s=40$~\textmu m). The ground plane is removed and replaced by mirror conductors carrying the opposite charge, so that each constant-strength panel contributes $-\frac {\sigma \ell }{2\pi \epsilon }\left (\ln r-\ln r_{\mathrm {im}}\right )$ at a collocation point (dots). Driving one trace to 1~V with the other grounded gives one column of the capacitance matrix: the charge returned to the ground plane sets $C_{11}$ and the small charge induced on the neighbour sets $C_{12}$}{figure.5}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {8}Preliminary 60 GHz Coupled-Line Calculation}{11}{section.8}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {8.1}Cross-Section, Line Model and Result}{11}{subsection.8.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Line model.}{11}{section*.3}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces One cell of length $\Delta z$ of the coupled-line model that converts the extracted per-unit-length matrices into S-parameters. Series skin-effect resistance and self-inductance carry each line's current; the lines interact through the mutual inductance $L'_{12}$ and the mutual capacitance $C'_m=-C'_{12}$, and each returns displacement current to ground through $C'_g=C'_{11}+C'_{12}$. Letting $\Delta z\to 0$ gives the telegrapher system\nobreakspace  {}\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:telegrapher}\unskip \@@italiccorr )}}.}}{12}{figure.6}\protected@file@percent }
-\newlabel{fig:rlgc}{{6}{12}{One cell of length $\Delta z$ of the coupled-line model that converts the extracted per-unit-length matrices into S-parameters. Series skin-effect resistance and self-inductance carry each line's current; the lines interact through the mutual inductance $L'_{12}$ and the mutual capacitance $C'_m=-C'_{12}$, and each returns displacement current to ground through $C'_g=C'_{11}+C'_{12}$. Letting $\Delta z\to 0$ gives the telegrapher system~\eqref {eq:telegrapher}}{figure.6}{}}
-\newlabel{eq:telegrapher}{{35}{12}{Line model}{equation.8.35}{}}
+\newlabel{eq:telegrapher}{{35}{11}{Line model}{equation.8.35}{}}
+\citation{palace}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Cross-section solved by the 2D panel BEM (not to scale; $w=2$, $t=1$, $h_{\mathrm  {ox}}=0.5$, $s=40$\nobreakspace  {}\textmu m). The ground plane is removed and replaced by mirror conductors carrying the opposite charge, so that each constant-strength panel contributes $-\frac  {\sigma \ell }{2\pi \epsilon }\left (\qopname  \relax o{ln}r-\qopname  \relax o{ln}r_{\mathrm  {im}}\right )$ at a collocation point (dots). Driving one trace to 1\nobreakspace  {}V with the other grounded gives one column of the capacitance matrix: the charge returned to the ground plane sets $C_{11}$ and the small charge induced on the neighbour sets $C_{12}$.}}{12}{figure.5}\protected@file@percent }
+\newlabel{fig:image}{{5}{12}{Cross-section solved by the 2D panel BEM (not to scale; $w=2$, $t=1$, $h_{\mathrm {ox}}=0.5$, $s=40$~\textmu m). The ground plane is removed and replaced by mirror conductors carrying the opposite charge, so that each constant-strength panel contributes $-\frac {\sigma \ell }{2\pi \epsilon }\left (\ln r-\ln r_{\mathrm {im}}\right )$ at a collocation point (dots). Driving one trace to 1~V with the other grounded gives one column of the capacitance matrix: the charge returned to the ground plane sets $C_{11}$ and the small charge induced on the neighbour sets $C_{12}$}{figure.5}{}}
 \@writefile{toc}{\contentsline {paragraph}{Panel convergence.}{12}{section*.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Model assumptions.}{12}{section*.5}\protected@file@percent }
-\citation{palace}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Full-Wave Comparison: Status}{12}{subsection.8.2}\protected@file@percent }
 \citation{katti}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces One cell of length $\Delta z$ of the coupled-line model that converts the extracted per-unit-length matrices into S-parameters. Series skin-effect resistance and self-inductance carry each line's current; the lines interact through the mutual inductance $L'_{12}$ and the mutual capacitance $C'_m=-C'_{12}$, and each returns displacement current to ground through $C'_g=C'_{11}+C'_{12}$. Letting $\Delta z\to 0$ gives the telegrapher system\nobreakspace  {}\textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces \ref  {eq:telegrapher}\unskip \@@italiccorr )}}.}}{13}{figure.6}\protected@file@percent }
+\newlabel{fig:rlgc}{{6}{13}{One cell of length $\Delta z$ of the coupled-line model that converts the extracted per-unit-length matrices into S-parameters. Series skin-effect resistance and self-inductance carry each line's current; the lines interact through the mutual inductance $L'_{12}$ and the mutual capacitance $C'_m=-C'_{12}$, and each returns displacement current to ground through $C'_g=C'_{11}+C'_{12}$. Letting $\Delta z\to 0$ gives the telegrapher system~\eqref {eq:telegrapher}}{figure.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {9}High-Frequency Inductance and an HBM-Style Channel Model}{13}{section.9}\protected@file@percent }
+\newlabel{sec:hbm}{{9}{13}{High-Frequency Inductance and an HBM-Style Channel Model}{section.9}{}}
+\citation{paul}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Inductance from the Same Integral Equations}{14}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Channel Description}{14}{subsection.9.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Centre-lane S-parameters of the 100-lane channel model, with near- and far-end crosstalk to the adjacent lane, and the voltage transfer with a $40\,\Omega $ driver and open receiver. Dotted lines mark the Nyquist frequencies of 6.4 and 9.6\nobreakspace  {}Gb/s.}}{15}{figure.7}\protected@file@percent }
+\newlabel{fig:hbm-s}{{7}{15}{Centre-lane S-parameters of the 100-lane channel model, with near- and far-end crosstalk to the adjacent lane, and the voltage transfer with a $40\,\Omega $ driver and open receiver. Dotted lines mark the Nyquist frequencies of 6.4 and 9.6~Gb/s}{figure.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Extracted Parameters}{15}{subsection.9.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}S-Parameters and Eye Diagrams}{15}{subsection.9.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Eye diagrams at the receiver of the centre lane, computed from the frequency response of the channel model with 4000 random NRZ bits and a 20\% rise time, without equalization. Left: the victim alone (inter-symbol interference). Right: all 99 other lanes switching with independent data.}}{16}{figure.8}\protected@file@percent }
+\newlabel{fig:hbm-eye}{{8}{16}{Eye diagrams at the receiver of the centre lane, computed from the frequency response of the channel model with 4000 random NRZ bits and a 20\% rise time, without equalization. Left: the victim alone (inter-symbol interference). Right: all 99 other lanes switching with independent data}{figure.8}{}}
+\citation{williams}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}Scaling and Limits of the Channel Model}{17}{subsection.9.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Corner Singularities and Tapered Junctions}{17}{section.10}\protected@file@percent }
+\newlabel{sec:corner}{{10}{17}{Corner Singularities and Tapered Junctions}{section.10}{}}
 \citation{hasegawa}
-\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Full-Wave Comparison: Status}{13}{subsection.8.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Limitations and Future Work}{13}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {11}Limitations and Future Work}{18}{section.11}\protected@file@percent }
+\newlabel{sec:limits}{{11}{18}{Limitations and Future Work}{section.11}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {12}Conclusion}{18}{section.12}\protected@file@percent }
 \bibcite{katti}{1}
 \bibcite{xu}{2}
 \bibcite{bandyopadhyay}{3}
@@ -94,11 +111,11 @@
 \bibcite{kress}{5}
 \bibcite{coltonkress}{6}
 \bibcite{duffy}{7}
-\@writefile{toc}{\contentsline {section}{\numberline {10}Conclusion}{14}{section.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {A}Code and Reproducibility}{14}{appendix.A}\protected@file@percent }
 \bibcite{sze}{8}
 \bibcite{egg}{9}
 \bibcite{paul}{10}
 \bibcite{hasegawa}{11}
-\bibcite{palace}{12}
-\gdef \@abspage@last{15}
+\bibcite{williams}{12}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Code and Reproducibility}{19}{appendix.A}\protected@file@percent }
+\bibcite{palace}{13}
+\gdef \@abspage@last{20}

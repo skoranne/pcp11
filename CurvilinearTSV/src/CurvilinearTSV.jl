@@ -232,11 +232,14 @@ include("Kernels/GreensFunctions.jl")
 include("Kernels/LinearSolvers.jl")
 include("Kernels/AssembleCPU.jl")
 include("Physics/Electrostatics.jl")
+include("Physics/Inductance.jl")
 
 export DiscretizedCurve2D, discretize, kress_log_weights
 export assemble_slp_2d, assemble_dlp_2d, assemble_adlp_2d
 export solve_capacitance_2d_exterior, solve_capacitance_2d_coaxial
-export solve_multidielectric_2d, solve_poisson_2d_annular
+export solve_multidielectric_2d, solve_poisson_2d_annular,
+       logarithmic_capacity, hf_inductance_2d, partial_mutual_inductance, partial_self_inductance,
+       partial_inductance_matrix, loop_inductance, MU0, EPS0
 end # module BIE
 
 # Historical submodule names; all three refer to the shared solver namespace.
