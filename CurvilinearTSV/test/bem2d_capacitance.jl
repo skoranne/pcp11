@@ -124,7 +124,7 @@ println("L symmetric err: ", maximum(abs.(L-L')))
 f=60e9; omega=2*pi*f
 sigCu=5.8e7; delta=sqrt(2/(omega*mu0*sigCu)); Rs=1/(sigCu*delta)
 # R per length approx
-Rpl = Rs*(2/(trace_w)+2/(trace_t)) # rough all sides
+Rpl = Rs/(2*(trace_w+trace_t)) # surface resistance over the full perimeter (current on all four sides)
 R = diagm(fill(Rpl,2))
 G = zeros(2,2) # lossless dielectric baseline
 Z0ref=50.0; l=30e-6

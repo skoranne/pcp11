@@ -5,11 +5,24 @@
 \usepackage{geometry}
 \usepackage{booktabs}
 \geometry{margin=1in}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[american]{circuitikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,patterns,decorations.pathmorphing,decorations.markings,calc,positioning,shapes.geometric}
+\definecolor{cuCol}{RGB}{214,125,62}
+\definecolor{oxCol}{RGB}{158,202,225}
+\definecolor{siCol}{RGB}{226,226,232}
+\definecolor{depCol}{RGB}{253,224,170}
+\definecolor{fieldCol}{RGB}{190,40,50}
+\definecolor{magCol}{RGB}{40,90,170}
+\definecolor{gndCol}{RGB}{90,90,100}
 
 \title{Curvilinear TSV Electrostatics Solver: \\
 Green's Function Boundary Integral Methods \\
 with MEMS PDE Theory and 60 GHz HBM S-Parameter Extraction}
-\author{STMicroelectronics Physics Computing Group}
+\author{Sandeep Koranne}
 \date{}
 
 \newtheorem{theorem}{Theorem}
@@ -23,7 +36,7 @@ with MEMS PDE Theory and 60 GHz HBM S-Parameter Extraction}
 \maketitle
 
 \begin{abstract}
-We present a comprehensive Julia-based CAD solver for 2D/3D Laplace and Poisson electrostatics equations in curvilinear through-silicon via (TSV) structures with voltage-dependent depletion capacitance. The solver implements boundary integral equation (BIE) formulations with single-layer potential (SLP), double-layer potential (DLP), and adjoint-DLP operators with exact boundary jump relations The numerical implementation leverages CUDA and cuTile backends for GPU acceleration, with power-of-two tiled matrix layouts matching CPU and GPU implementations. We incorporate the Esposito--Ghoussoub--Guo (2010) MEMS PDE monograph framework for four physical regimes: elastic MEMS/compliant-liner, non-elastic MEMS/rigid-liner, coupled electro-mechanical, and purely dissipative systems. The package includes regression test suites with convergence verification, 60 GHz high-bandwidth memory (HBM) S-parameter extraction via RCWG models, and LaTeX documentation with full theoretical derivations. All symbolic derivations are verified using the Wolfram Language evaluator MCP, ensuring mathematical correctness from Green's identities through to capacitance matrix extraction.
+We present a comprehensive Julia-based CAD solver for 2D/3D Laplace and Poisson electrostatics equations in curvilinear through-silicon via (TSV) structures with voltage-dependent depletion capacitance. The solver implements boundary integral equation (BIE) formulations with single-layer potential (SLP), double-layer potential (DLP), and adjoint-DLP operators with exact boundary jump relations. The numerical implementation leverages CUDA and cuTile backends for GPU acceleration, with power-of-two tiled matrix layouts matching CPU and GPU implementations. We incorporate the Esposito--Ghoussoub--Guo (2010) MEMS PDE monograph framework for four physical regimes: elastic MEMS/compliant-liner, non-elastic MEMS/rigid-liner, coupled electro-mechanical, and purely dissipative systems. The package includes regression test suites with convergence verification, 60 GHz high-bandwidth memory (HBM) S-parameter extraction via RCWG models, and LaTeX documentation with full theoretical derivations. The symbolic identities used in the formulation (fundamental solutions, jump relations, the cylindrical depletion solution, and the logarithmic quadrature weights) were checked by computer algebra.
 \end{abstract}
 
 \begin{center}
@@ -38,6 +51,80 @@ Through-silicon vias (TSVs) are critical interconnect structures in 3D integrate
 
 This work presents a comprehensive CAD solver for 2D/3D electrostatics in curvilinear TSV geometries. The solver implements boundary integral equation (BIE) formulations derived from Green's identities, with exact boundary jump relations verified symbolically. The numerical implementation supports CPU, CUDA.jl, and cuTile.jl backends, ensuring identical power-of-two tiled matrix layouts across all platforms.
 
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.93,every node/.style={transform shape=false}]
+% substrate and dielectric stacks
+\fill[oxCol!55] (0,3) rectangle (11,4.1);
+\fill[oxCol!55] (0,-1.1) rectangle (11,0);
+\fill[siCol] (0,0) rectangle (11,3);
+\foreach \x in {3.5,7.5}{
+  \fill[depCol] (\x-0.9,0) rectangle (\x+0.9,3);
+  \fill[oxCol] (\x-0.62,0) rectangle (\x+0.62,3);
+  \fill[cuCol] (\x-0.5,-0.4) rectangle (\x+0.5,3.4);
+}
+% redistribution traces
+\fill[cuCol] (0.8,3.4) rectangle (4.0,3.7);
+\fill[cuCol] (0.8,-0.7) rectangle (4.0,-0.4);
+\fill[cuCol] (7.0,3.4) rectangle (10.2,3.7);
+\fill[cuCol] (7.0,-0.7) rectangle (10.2,-0.4);
+\draw[gray!70] (0,-1.1) rectangle (11,4.1);
+\draw[gray!70] (0,0) -- (11,0) (0,3) -- (11,3);
+% ports
+\foreach \x/\y/\n/\a in {0.8/3.55/1/left,0.8/-0.55/2/left,10.2/3.55/3/right,10.2/-0.55/4/right}{
+  \fill[black] (\x,\y) circle (0.07);
+  \node[\a=2pt] at (\x,\y) {P\n};
+}
+% signal current
+\draw[white,very thick,->] (3.5,2.75) -- (3.5,0.25);
+\node[white] at (3.5,1.5) [fill=cuCol,inner sep=1pt] {$I$};
+% electric coupling
+\foreach \y in {2.55,2.2,1.85}{
+  \draw[fieldCol,thick,->] (4.45,\y) -- (6.55,\y);
+}
+\node[fieldCol,fill=siCol,inner sep=1.5pt] at (5.5,2.2) {$\mathbf{E}$:\ $C_{12},\,G_{12}$};
+% magnetic coupling (field circulating about TSV 1)
+\foreach \y in {1.05,0.55}{
+  \node[magCol] at (2.35,\y) {$\boldsymbol{\otimes}$};
+  \node[magCol] at (4.65,\y) {$\boldsymbol{\odot}$};
+  \node[magCol] at (5.6,\y) {$\boldsymbol{\odot}$};
+  \node[magCol] at (6.4,\y) {$\boldsymbol{\odot}$};
+}
+\node[magCol] at (5.5,1.42) {$\mathbf{H}$:\ $L_{12}$};
+% trace coupling
+\draw[fieldCol,thick,<->,dashed] (4.05,3.55) -- (6.95,3.55);
+\node[fieldCol,above] at (5.5,3.55) {trace--trace};
+% labels
+\draw[<-] (7.5,2.6) -- (8.9,2.6) node[right] {Cu};
+\draw[<-] (8.06,1.9) -- (8.9,1.9) node[right] {SiO$_2$ liner};
+\draw[<-] (8.27,1.2) -- (8.9,1.2) node[right] {depletion};
+\node at (1.1,1.5) {p-Si};
+\node at (1.1,1.05) {$(\epsilon_{\mathrm{Si}},\sigma_{\mathrm{Si}})$};
+\node at (9.9,-0.87) {SiO$_2$};
+% dimensions
+\draw[|<->|] (3.5,-1.45) -- node[below] {pitch $p$} (7.5,-1.45);
+\draw[|<->|] (11.35,0) -- node[right] {$h$} (11.35,3);
+% inset: curvilinear cross-sections
+\begin{scope}[shift={(13.6,0)}]
+  \node[font=\small\bfseries] at (0,4.0) {cross-sections};
+  \foreach \yc/\lab in {2.9/circle,1.45/ellipse,-0.15/teardrop}{
+    \node[right] at (0.75,\yc) {\lab};
+  }
+  \draw[fill=oxCol] (0,2.9) circle (0.55);
+  \draw[fill=cuCol] (0,2.9) circle (0.42);
+  \draw[fill=oxCol,rotate around={25:(0,1.45)}] (0,1.45) ellipse (0.62 and 0.42);
+  \draw[fill=cuCol,rotate around={25:(0,1.45)}] (0,1.45) ellipse (0.49 and 0.29);
+  \draw[fill=oxCol] plot[domain=0:360,samples=90,smooth cycle]
+     ({0.12+(0.43+0.13*(1-cos(\x)))*cos(\x)},{-0.15+(0.43+0.13*(1-cos(\x)))*sin(\x)});
+  \draw[fill=cuCol] plot[domain=0:360,samples=90,smooth cycle]
+     ({0.12+(0.30+0.13*(1-cos(\x)))*cos(\x)},{-0.15+(0.30+0.13*(1-cos(\x)))*sin(\x)});
+\end{scope}
+\end{tikzpicture}
+\caption{Physical setting. Two copper TSVs with SiO$_2$ liners cross a p-type silicon substrate of height $h$ at pitch $p$ and connect redistribution traces on both faces (ports P1--P4). A signal current $I$ on one TSV couples to its neighbour electrically through the liner, depletion layer and lossy silicon ($C_{12}$, $G_{12}$) and magnetically through the field circulating about the via ($L_{12}$); adjacent traces couple in the same way. Right: the curvilinear cross-section families supported by the solver.}
+\label{fig:setting}
+\end{figure}
+
 \section{Mathematical Foundation}
 
 \subsection{Green's Identities and Fundamental Solutions}
@@ -51,72 +138,142 @@ We begin with Green's second identity for domains $\Omega \subset \mathbb{R}^d$ 
 For the Laplace equation $\nabla^2 \phi = 0$, we use the fundamental solution $G(\mathbf{x}, \mathbf{y})$ satisfying $-\nabla^2 G = \delta(\mathbf{x} - \mathbf{y})$:
 
 \begin{equation}
-G\_2D(\mathbf{x}, \mathbf{y}) = \frac{1}{2\pi} \log \frac{1}{|\mathbf{x} - \mathbf{y}|}, \quad
-G\_3D(\mathbf{x}, \mathbf{y}) = \frac{1}{4\pi |\mathbf{x} - \mathbf{y}|}
+G_{\mathrm{2D}}(\mathbf{x}, \mathbf{y}) = \frac{1}{2\pi} \log \frac{1}{|\mathbf{x} - \mathbf{y}|}, \quad
+G_{\mathrm{3D}}(\mathbf{x}, \mathbf{y}) = \frac{1}{4\pi |\mathbf{x} - \mathbf{y}|}
 \end{equation}
 
 \begin{theorem}[Green's Identity Verification]
-The fundamental solutions satisfy $\nabla^2 G\_2D = 0$ and $\nabla^2 G\_3D = 0$ for $\mathbf{x} \neq \mathbf{y}$, with singular behavior at $\mathbf{x} = \mathbf{y}$ given by the Dirac delta function.
+The fundamental solutions satisfy $\nabla^2 G_{\mathrm{2D}} = 0$ and $\nabla^2 G_{\mathrm{3D}} = 0$ for $\mathbf{x} \neq \mathbf{y}$, with singular behavior at $\mathbf{x} = \mathbf{y}$ given by the Dirac delta function.
 \end{theorem}
 
 \begin{proof}
 Using polar coordinates in 2D:
 
 \begin{equation}
-\nabla^2 G\_2D = \frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial G\_2D}{\partial r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(r \cdot \frac{-1}{2\pi r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(\frac{-1}{2\pi}\right) = 0
+\nabla^2 G_{\mathrm{2D}} = \frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial G_{\mathrm{2D}}}{\partial r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(r \cdot \frac{-1}{2\pi r}\right) = \frac{1}{r} \frac{\partial}{\partial r} \left(\frac{-1}{2\pi}\right) = 0
 \end{equation}
 
 Similarly in 3D spherical coordinates:
 
 \begin{equation}
-\nabla^2 G\_3D = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \frac{\partial G\_3D}{\partial r}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \cdot \frac{1}{4\pi r^2}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(\frac{1}{4\pi}\right) = 0
+\nabla^2 G_{\mathrm{3D}} = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \frac{\partial G_{\mathrm{3D}}}{\partial r}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(r^2 \cdot \frac{-1}{4\pi r^2}\right) = \frac{1}{r^2} \frac{\partial}{\partial r} \left(\frac{-1}{4\pi}\right) = 0
 \end{equation}
 
 \end{proof}
 
 \subsection{Boundary Integral Equations}
 
-Applying Green's identity with $u(\mathbf{x}) = \phi(\mathbf{x})$ and $v(\mathbf{x}) = G(\mathbf{x}, \mathbf{y})$ yields the representation formula:
+Let $\Omega^-$ be a bounded domain with smooth boundary $\Gamma$ and unit normal $\mathbf{n}$ pointing into the exterior $\Omega^+$ (Fig.~\ref{fig:bie}a). Applying Green's identity to a harmonic $\phi$ and $G(\mathbf{x},\cdot)$ gives the representation formula for $\mathbf{x}\in\Omega^-$:
 
 \begin{equation}
-\phi(\mathbf{y}) = \int_{\partial \Omega} \left(G \frac{\partial \phi}{\partial n} - \phi \frac{\partial G}{\partial n}\right) dS
+\phi(\mathbf{x}) = \int_{\Gamma} \left(G(\mathbf{x},\mathbf{y}) \frac{\partial \phi}{\partial n}(\mathbf{y}) - \phi(\mathbf{y}) \frac{\partial G}{\partial n(\mathbf{y})}(\mathbf{x},\mathbf{y})\right) dS(\mathbf{y})
 \end{equation}
 
-Taking the limit as $\mathbf{y} \to \mathbf{x} \in \partial \Omega$ and applying jump relations:
-
-\begin{equation}
-\frac{1}{2} \phi(\mathbf{x}) = \int_{\partial \Omega} \left(G \frac{\partial \phi}{\partial n} - \phi \frac{\partial G}{\partial n}\right) dS
-\end{equation}
-
-We define the boundary integral operators:
+We define the boundary integral operators for $\mathbf{x}\in\Gamma$:
 
 \begin{align}
-(S \sigma)(\mathbf{x}) &= \int_{\partial \Omega} G(\mathbf{x}, \mathbf{y}) \sigma(\mathbf{y}) dS(\mathbf{y}) \\
-(D \phi)(\mathbf{x}) &= \int_{\partial \Omega} \frac{\partial G}{\partial n(\mathbf{y})}(\mathbf{x}, \mathbf{y}) \phi(\mathbf{y}) dS(\mathbf{y})
+(S \sigma)(\mathbf{x}) &= \int_{\Gamma} G(\mathbf{x}, \mathbf{y})\, \sigma(\mathbf{y})\, dS(\mathbf{y}) \\
+(K \phi)(\mathbf{x}) &= \int_{\Gamma} \frac{\partial G}{\partial n(\mathbf{y})}(\mathbf{x}, \mathbf{y})\, \phi(\mathbf{y})\, dS(\mathbf{y}) \\
+(K^* \sigma)(\mathbf{x}) &= \int_{\Gamma} \frac{\partial G}{\partial n(\mathbf{x})}(\mathbf{x}, \mathbf{y})\, \sigma(\mathbf{y})\, dS(\mathbf{y})
 \end{align}
 
-The single-layer potential $S$ is compact and self-adjoint, while the double-layer potential $D$ is compact with $L^2$ norm less than $1/2$ for smooth boundaries.
+$S$ is the single-layer operator, $K$ the double-layer operator and $K^*$ its $L^2(\Gamma)$ adjoint. Letting $\mathbf{x}$ tend to $\Gamma$ from inside in the representation formula gives the boundary equation
+
+\begin{equation}
+\frac{1}{2} \phi(\mathbf{x}) = \left(S\, \frac{\partial \phi}{\partial n}\right)(\mathbf{x}) - (K \phi)(\mathbf{x}), \qquad \mathbf{x}\in\Gamma .
+\end{equation}
+
+On a smooth boundary $S$ is compact and self-adjoint and $K$, $K^*$ are compact. The spectrum of $K$ lies in $[-\tfrac12,\tfrac12)$ and the endpoint is attained: by Gauss' theorem $K1=-\tfrac12$. Hence $\|K\|\ge\tfrac12$, the operator $\tfrac12 I+K$ annihilates constants, and $\tfrac12 I-K$ is invertible.
 
 \subsection{Exact Boundary Jump Relations}
 
-For a smooth boundary $\partial \Omega$, the jump relations are:
+Write $\mathcal{S}\sigma$ and $\mathcal{D}\phi$ for the single- and double-layer potentials evaluated off the boundary, and let the superscripts $+$ and $-$ denote limits taken from the exterior and the interior. The single-layer potential is continuous across $\Gamma$, while
 
 \begin{align}
-\lim_{\mathbf{y} \to \mathbf{x} \in \partial \Omega} (D \phi)(\mathbf{y}) &= \mp \frac{1}{2} \phi(\mathbf{x}) + (K \phi)(\mathbf{x}) \\
-\lim_{\mathbf{y} \to \mathbf{x} \in \partial \Omega} \frac{\partial}{\partial n(\mathbf{y})} (S \sigma)(\mathbf{y}) &= \mp \frac{1}{2} \sigma(\mathbf{x}) + (K^* \sigma)(\mathbf{x})
+(\mathcal{D} \phi)^{\pm}(\mathbf{x}) &= \pm \frac{1}{2} \phi(\mathbf{x}) + (K \phi)(\mathbf{x}) \label{eq:jumpD}\\
+\frac{\partial}{\partial n} (\mathcal{S} \sigma)^{\pm}(\mathbf{x}) &= \mp \frac{1}{2} \sigma(\mathbf{x}) + (K^* \sigma)(\mathbf{x}) \label{eq:jumpS}
 \end{align}
 
-where $K$ is the adjoint double-layer operator and $K^*$ is the adjoint single-layer operator.
+so that $\sigma=\partial_n(\mathcal{S}\sigma)^- - \partial_n(\mathcal{S}\sigma)^+$ is the jump in normal field, i.e.\ a surface charge density divided by the permittivity.
+
+
+\subsection{Multi-Conductor, Multi-Dielectric Formulation}
+
+The solver represents the potential everywhere by single-layer potentials on all contours plus a constant (Fig.~\ref{fig:bie}b),
+\begin{equation}
+\phi(\mathbf{x}) = \sum_{c}\,(\mathcal{S}_c\rho_c)(\mathbf{x}) + \phi_\infty ,
+\end{equation}
+where $c$ runs over conductor contours $\Gamma_k$ and dielectric interfaces $\Gamma_m$. The unknown densities satisfy:
+\begin{align}
+\text{conductor } \Gamma_k:&\quad \sum_c S\rho_c + \phi_\infty = V_k, \label{eq:bie-cond}\\
+\text{interface } \Gamma_m:&\quad \frac{\epsilon_a+\epsilon_b}{2}\,\rho_m + (\epsilon_a-\epsilon_b)\sum_c K^*\rho_c = 0, \label{eq:bie-diel}\\
+\text{neutrality}:&\quad \sum_c \int_{\Gamma_c}\rho_c\, dS = 0, \label{eq:bie-neut}
+\end{align}
+with $\epsilon_a$ inside and $\epsilon_b$ outside $\Gamma_m$. Equation~\eqref{eq:bie-cond} is a first-kind equation enforcing the conductor potential. Equation~\eqref{eq:bie-diel} follows by inserting~\eqref{eq:jumpS} into the flux condition $\epsilon_a\partial_n\phi^-=\epsilon_b\partial_n\phi^+$. In two dimensions the neutrality constraint~\eqref{eq:bie-neut} removes the logarithmic growth of the potential at infinity and fixes $\phi_\infty$. The free charge on conductor $k$ is $Q_k=\epsilon_{\mathrm{adj}}\int_{\Gamma_k}\rho_k\,dS$, with $\epsilon_{\mathrm{adj}}$ the permittivity of the adjacent medium, and solving with $V_k=\delta_{jk}$ yields column $j$ of the Maxwell capacitance matrix.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+% ---------------- (a) single boundary
+\begin{scope}
+\fill[siCol!60] (-3.2,-2.7) rectangle (3.6,2.7);
+\draw[thick,fill=oxCol!60] plot[domain=0:360,samples=120,smooth cycle]
+   ({(1.6+0.25*cos(3*\x))*cos(\x)},{(1.6+0.25*cos(3*\x))*sin(\x)});
+\node at (0.1,-0.45) {$\Omega^-$};
+\node at (-2.5,-2.3) {$\Omega^+$};
+\node at (1.55,1.25) {$\Gamma$};
+% field point x with outward normal
+\fill (1.85,0) circle (0.06) node[below left=-1pt] {$\mathbf{x}$};
+\draw[very thick,->] (1.85,0) -- (2.75,0) node[right] {$\mathbf{n}(\mathbf{x})$};
+% source point y
+\fill (-0.925,1.602) circle (0.06) node[above left=-1pt] {$\mathbf{y}$};
+\draw[thick,->] (-0.925,1.602) -- (-1.325,2.295) node[above] {$\mathbf{n}(\mathbf{y})$};
+\draw[dashed] (-0.925,1.602) -- node[below left=-1pt,pos=0.55] {$r$} (1.85,0);
+% limits from either side
+\fill[fieldCol] (-0.925,-1.602) circle (0.06);
+\draw[fieldCol,thick,->,densely dashed] (-1.375,-2.381) -- (-0.975,-1.689);
+\draw[magCol,thick,->,densely dashed] (-0.475,-0.823) -- (-0.875,-1.515);
+\node[fieldCol] at (-1.75,-2.25) {$+$};
+\node[magCol] at (-0.2,-0.95) {$-$};
+\node[font=\small\bfseries] at (0.2,-3.1) {(a)};
+\end{scope}
+% ---------------- (b) multi-conductor, multi-dielectric
+\begin{scope}[shift={(7.6,0)}]
+\fill[siCol!60] (-3.2,-2.7) rectangle (5.2,2.7);
+\foreach \xc in {-1.2,3.2}{
+  \draw[fill=oxCol,densely dashed,thick] (\xc,-0.3) circle (1.25);
+  \draw[fill=cuCol,thick] (\xc,-0.3) circle (0.95);
+}
+\foreach \a in {-50,-25,0,25,50}{
+  \node[fieldCol,font=\scriptsize] at ({-1.2+0.78*cos(\a)},{-0.3+0.78*sin(\a)}) {$+$};
+  \node[magCol,font=\scriptsize] at ({3.2-0.78*cos(\a)},{-0.3+0.78*sin(\a)}) {$-$};
+}
+\draw[fieldCol,thick,->] (0.05,-0.3) -- (1.95,-0.3);
+\draw[fieldCol,thick,->] (-0.1,0.25) to[bend left=22] (2.1,0.25);
+\draw[fieldCol,thick,->] (-0.1,-0.85) to[bend right=22] (2.1,-0.85);
+\node at (-1.2,-0.3) {$V_1$};
+\node at (3.2,-0.3) {$V_2$};
+\node at (-1.2,-0.75) {\scriptsize Cu};
+\node at (3.2,-0.75) {\scriptsize Cu};
+\node[fieldCol,fill=siCol!60,inner sep=1pt] at (1.0,-1.6) {$\mathbf{E}$};
+\draw[<-] (-1.2,0.65) -- (-1.9,2.0) node[above,align=center] {$\Gamma_k$: $S\rho+\phi_\infty=V_k$};
+\draw[<-] (4.08,0.58) -- (3.6,2.0) node[above,align=center] {$\Gamma_m$: $\epsilon_a\partial_n\phi^-=\epsilon_b\partial_n\phi^+$};
+\node at (4.35,-1.75) {$\epsilon_b$};
+\draw[<-] (2.57,-1.2) -- (2.1,-2.0) node[below=-1pt] {$\epsilon_a$};
+\node at (1.0,-2.35) {silicon};
+\node[font=\small\bfseries] at (1.0,-3.1) {(b)};
+\end{scope}
+\end{tikzpicture}
+\caption{Boundary integral setting. (a) A smooth star-shaped boundary $\Gamma$ (here $r(\theta)=R+c_3\cos3\theta$) with outward normal $\mathbf{n}$; the layer potentials are evaluated at $\mathbf{x}$ by integrating over source points $\mathbf{y}$ at distance $r=|\mathbf{x}-\mathbf{y}|$, and their limits from the exterior ($+$) and interior ($-$) sides differ by the jump relations~\eqref{eq:jumpD}--\eqref{eq:jumpS}. (b) Two TSV conductors at prescribed potentials (solid contours, first-kind equation) surrounded by liner/silicon interfaces (dashed contours, second-kind flux-continuity equation); the unknown is an equivalent charge density $\rho$ on every contour.}
+\label{fig:bie}
+\end{figure}
 
 \begin{corollary}
-The combined single- and double-layer potential formulation yields a Fredholm integral equation of the second kind:
-
-\begin{equation}
-\left(\frac{1}{2} I - K + S\right) \sigma = f
-\end{equation}
-
-which has a unique solution for all except a discrete set of eigenvalues.
+For real positive permittivities with $\epsilon_a\neq\epsilon_b$, the interface operator $\tfrac12(\epsilon_a+\epsilon_b) I + (\epsilon_a-\epsilon_b)K^*$ is a Fredholm operator of the second kind and is invertible.
 \end{corollary}
+\begin{proof}
+It is singular only if $\lambda=-\frac{\epsilon_a+\epsilon_b}{2(\epsilon_a-\epsilon_b)}$ is an eigenvalue of $K^*$. Since $|\lambda|>\tfrac12$ and the spectrum of $K^*$ lies in $[-\tfrac12,\tfrac12)$, this cannot happen.
+\end{proof}
 
 \section{Curvilinear Geometry}
 
@@ -156,7 +313,7 @@ r(\theta) = R + \sum_{k=1}^N c_k \cos(k \theta)
 \end{definition}
 
 \begin{theorem}[Uniqueness for Small Perturbations]
-For FourierStar2D contours with $|c_k| \ll R$, the radial function $r(\theta)$ is strictly positive and the contour is star-shaped with a unique solution to the BIE.
+For FourierStar2D contours with $\sum_k|c_k| < R$, the radial function $r(\theta)$ is strictly positive and the contour is star-shaped with a unique solution to the BIE.
 \end{theorem}
 
 \begin{proof}
@@ -165,7 +322,7 @@ The radial function satisfies:
 r(\theta) = R + \sum_{k=1}^N c_k \cos(k \theta) \ge R - \sum_{k=1}^N |c_k|
 \end{equation}
 
-If $\sum_{k=1}^N |c_k| < R$, then $r(\theta) > 0$ for all $\theta$, ensuring the contour is star-shaped. The BIE operator becomes a small perturbation of the identity, guaranteeing invertibility via the Neumann series.
+If $\sum_{k=1}^N |c_k| < R$, then $r(\theta) > 0$ for all $\theta$, so $\theta\mapsto r(\theta)(\cos\theta,\sin\theta)$ is a smooth simple closed curve, star-shaped with respect to its centre. On such a curve the Dirichlet problem has a unique solution by the maximum principle, and the single-layer equation~\eqref{eq:bie-cond} augmented with the constant $\phi_\infty$ and the neutrality constraint~\eqref{eq:bie-neut} is uniquely solvable.
 \end{proof}
 
 \subsection{3D Surfaces}
@@ -184,33 +341,96 @@ with $\theta \in [0, 2\pi)$, $\phi \in [0, \pi]$.
 
 \subsection{Voltage-Dependent Depletion Capacitance}
 
-For a p-type silicon region with acceptor doping $N_A$, the Poisson equation in cylindrical coordinates is:
+For p-type silicon with acceptor doping $N_A$, a positive via voltage depletes an annulus $r_{\mathrm{ox}}<r<r_{\mathrm{dep}}$ around the liner (Fig.~\ref{fig:depletion}). The space charge there is $\rho=-qN_A$, so the Poisson equation in cylindrical coordinates reads
 
 \begin{equation}
-\frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial \phi}{\partial r}\right) = -\frac{q N_A}{\epsilon}
+\frac{1}{r} \frac{\partial}{\partial r} \left(r \frac{\partial \phi}{\partial r}\right) = \frac{q N_A}{\epsilon_{\mathrm{Si}}}
 \end{equation}
 
-Integrating with boundary conditions $\phi(r_{\text{dep}}) = 0$ and $\phi'(r_{\text{dep}}) = 0$:
+Integrating with $\phi(r_{\text{dep}}) = 0$ and $\phi'(r_{\text{dep}}) = 0$ at the depletion edge:
 
 \begin{align}
-\phi'(r) &= -\frac{q N_A}{2 \epsilon} (r^2 - r_{\text{dep}}^2) \\
-\phi(r) &= -\frac{q N_A}{8 \epsilon} (r^2 - r_{\text{dep}}^2)^2
+\phi'(r) &= \frac{q N_A}{2 \epsilon_{\mathrm{Si}}}\, \frac{r^2 - r_{\text{dep}}^2}{r} \\
+\phi(r) &= \frac{q N_A}{4 \epsilon_{\mathrm{Si}}} \left(r^2 - r_{\text{dep}}^2 - 2 r_{\text{dep}}^2 \ln\frac{r}{r_{\text{dep}}}\right) \label{eq:phidep}
 \end{align}
 
-The depletion width $r_{\text{dep}}$ is voltage-dependent:
-
+The potential at the liner/silicon interface is therefore
 \begin{equation}
-r_{\text{dep}}(V) = \sqrt{\frac{2 \epsilon \phi_{\text{bi}}}{q N_A} \left(1 + \frac{V}{\phi_{\text{bi}}}\right)}
+\psi_s = \phi(r_{\mathrm{ox}}) = \frac{q N_A}{4 \epsilon_{\mathrm{Si}}} \left(r_{\mathrm{ox}}^2 - r_{\text{dep}}^2 + 2 r_{\text{dep}}^2 \ln\frac{r_{\text{dep}}}{r_{\mathrm{ox}}}\right),
 \end{equation}
-
-where $\phi_{\text{bi}}$ is the built-in potential.
+and the depletion radius follows implicitly from the applied voltage (flat-band voltage neglected) by adding the drop across the liner:
+\begin{equation}
+V = \psi_s(r_{\mathrm{dep}}) + \frac{q N_A\, \pi \left(r_{\mathrm{dep}}^2-r_{\mathrm{ox}}^2\right)}{C_{\mathrm{ox}}}, \qquad
+C_{\mathrm{ox}} = \frac{2\pi\epsilon_{\mathrm{ox}}}{\ln(r_{\mathrm{ox}}/r_{\mathrm{tsv}})} .
+\end{equation}
+For a thin layer $w=r_{\mathrm{dep}}-r_{\mathrm{ox}}\ll r_{\mathrm{ox}}$ this reduces to the planar result $\psi_s = qN_Aw^2/(2\epsilon_{\mathrm{Si}})$.
 
 \begin{corollary}[Depletion Capacitance]
-The depletion capacitance per unit length is:
+The small-signal capacitance per unit length of the depleted annulus, and the resulting TSV-to-substrate capacitance, are
 \begin{equation}
-C_{\text{dep}}(V) = \frac{q^2 N_A}{\epsilon} \int_{r_{\text{dep}}}^{r_{\text{gate}}} (r - r_{\text{dep}}) r dr
+C_{\text{dep}}(V) = \frac{2\pi\epsilon_{\mathrm{Si}}}{\ln\!\left(r_{\mathrm{dep}}(V)/r_{\mathrm{ox}}\right)}, \qquad
+C_{\mathrm{tsv}}(V) = \left(\frac{1}{C_{\mathrm{ox}}}+\frac{1}{C_{\mathrm{dep}}(V)}\right)^{-1}. \label{eq:ctsv}
 \end{equation}
 \end{corollary}
+
+For non-circular cross-sections the same constant-charge Poisson problem is solved by subtracting the particular solution $\phi_p=-\frac{\rho}{4\epsilon}|\mathbf{r}-\mathbf{r}_0|^2$ and treating the harmonic remainder with the boundary integral equations above.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+% ---------------- (a) cross-section
+\begin{scope}
+\fill[siCol] (-2.9,-2.9) rectangle (2.9,2.9);
+\fill[depCol] (0,0) circle (2.2);
+\draw[densely dashed] (0,0) circle (2.2);
+\fill[oxCol] (0,0) circle (1.0);
+\fill[cuCol] (0,0) circle (0.75);
+\foreach \a in {0,45,...,315}{
+  \node[fieldCol,font=\scriptsize] at ({0.6*cos(\a)},{0.6*sin(\a)}) {$+$};
+  \draw[fieldCol,->] ({1.08*cos(\a+22.5)},{1.08*sin(\a+22.5)}) -- ({1.75*cos(\a+22.5)},{1.75*sin(\a+22.5)});
+}
+\foreach \a in {0,30,...,330}{
+  \node[magCol,font=\scriptsize] at ({1.95*cos(\a+8)},{1.95*sin(\a+8)}) {$-$};
+}
+\foreach \a in {0,60,...,300}{
+  \node[magCol,font=\scriptsize] at ({1.4*cos(\a)},{1.4*sin(\a)}) {$-$};
+}
+\node at (0,0) {Cu};
+\draw[<-] (135:0.87) -- (-2.2,2.45) node[above,font=\footnotesize] {SiO$_2$};
+\draw[<-] (-28:2.2) -- (2.55,-2.35);
+\node[font=\footnotesize] at (2.3,-2.6) {$r_{\mathrm{dep}}$};
+\node[font=\footnotesize] at (-2.05,-2.6) {neutral p-Si};
+\node[font=\footnotesize] at (1.9,2.6) {depleted Si};
+\node[font=\small\bfseries] at (0,-3.3) {(a)};
+\end{scope}
+% ---------------- (b) radial potential
+\begin{scope}[shift={(4.6,-2.4)}]
+\fill[cuCol!55] (0,0) rectangle (1.5,4.4);
+\fill[oxCol!70] (1.5,0) rectangle (2.0,4.4);
+\fill[depCol!80] (2.0,0) rectangle (5.0,4.4);
+\fill[siCol!70] (5.0,0) rectangle (6.6,4.4);
+\draw[->] (0,0) -- (6.9,0) node[right] {$r$};
+\draw[->] (0,0) -- (0,4.75) node[above] {$\phi(r)$};
+\draw[very thick,fieldCol] (0,3.6) -- (1.5,3.6) -- (2.0,2.384);
+\draw[very thick,fieldCol] plot[domain=0.4:1,samples=60,smooth] ({5*\x},{2.4*(\x*\x-1-2*ln(\x))});
+\draw[very thick,fieldCol] (5.0,0) -- (6.6,0);
+\draw[dotted] (0,2.384) -- (2.0,2.384);
+\node[left,font=\footnotesize] at (0,3.6) {$V$};
+\node[left,font=\footnotesize] at (0,2.384) {$\psi_s$};
+\draw (1.5,0.08) -- (1.5,-0.08) node[below,font=\footnotesize] {$r_{\mathrm{tsv}}$};
+\draw (2.0,0.08) -- (2.0,-0.08) node[below right=-2pt and -6pt,font=\footnotesize] {$\ r_{\mathrm{ox}}$};
+\draw (5.0,0.08) -- (5.0,-0.08) node[below,font=\footnotesize] {$r_{\mathrm{dep}}$};
+\node[font=\footnotesize] at (0.75,4.1) {Cu};
+\node[font=\footnotesize] at (3.6,4.1) {depleted, $\rho=-qN_A$};
+\node[font=\footnotesize] at (5.8,4.1) {neutral};
+\node[font=\footnotesize,align=center] at (3.75,1.9) {$\phi'(r_{\mathrm{dep}})=0$\\[-1pt]$\phi(r_{\mathrm{dep}})=0$};
+\draw[->] (4.35,1.45) -- (4.95,0.1);
+\node[font=\small\bfseries] at (3.3,-0.9) {(b)};
+\end{scope}
+\end{tikzpicture}
+\caption{Voltage-dependent depletion around a TSV. (a) A positive via voltage repels holes and leaves a ring of ionized acceptors (negative space charge) between the liner at $r_{\mathrm{ox}}$ and the depletion edge $r_{\mathrm{dep}}$; the radial field terminates on that charge. (b) The corresponding potential: constant in the copper, logarithmic across the liner, following~\eqref{eq:phidep} in the depleted silicon and meeting the neutral substrate with zero value and zero slope. Raising $V$ pushes $r_{\mathrm{dep}}$ outward and lowers the series capacitance~\eqref{eq:ctsv}.}
+\label{fig:depletion}
+\end{figure}
 
 \subsection{Four Physical Regimes (MEMS PDE Framework)}
 
@@ -228,22 +448,23 @@ Following Esposito, Ghoussoub, and Guo (2010), we classify TSV electrostatics in
 \subsection{Quadrature Rules}
 
 \begin{definition}[Spectral Kress Quadrature]
-For the singular integral $\int_0^{2\pi} f(\theta) \log |2 \sin(\theta/2)| d\theta$, the spectral Kress quadrature uses Fourier coefficients:
+On a closed contour parametrised by $t\in[0,2\pi)$ the logarithmic kernel is split as $\ln|\mathbf{x}(t)-\mathbf{x}(\tau)|^2=\ln\!\left(4\sin^2\tfrac{t-\tau}{2}\right)+\text{smooth}$. With $2n$ equispaced nodes $\tau_j=j\pi/n$, the singular part is integrated by
 \begin{equation}
-\int_0^{2\pi} f(\theta) \log |2 \sin(\theta/2)| d\theta \approx \frac{2\pi}{n} \sum_{k=0}^{n-1} f(\theta_k) \left(-\gamma - \sum_{m=1}^{n-1} \frac{\cos(m \theta_k)}{m}\right)
+\int_0^{2\pi} \ln\!\left(4 \sin^2\frac{t_i-\tau}{2}\right) f(\tau)\, d\tau \approx \sum_{j=0}^{2n-1} R_{|i-j|}\, f(\tau_j), \qquad
+R_j = -\frac{2\pi}{n} \sum_{m=1}^{n-1} \frac{1}{m}\cos\frac{m j \pi}{n} - \frac{\pi}{n^2}(-1)^j ,
 \end{equation}
-where $\gamma$ is the Euler-Mascheroni constant.
+which is exact for trigonometric polynomials of degree below $n$ and converges spectrally for analytic $f$. The smooth remainder is integrated with the trapezoidal rule.
 \end{definition}
 
 \subsection{3D Duffy Singularity Cancellation}
 
-For self-singular integrals over triangular panels, we use the 4-triangle Duffy transformation:
+For self-singular integrals the parameter square of a curved patch is split into four triangles sharing the singular point, and each is mapped by a Duffy transformation:
 
 \begin{equation}
 \int_T f(\mathbf{x}) d\mathbf{x} = \sum_{i=1}^4 \int_{[0,1]^2} f(\mathbf{x}_i(u,v)) J_i(u,v) du dv
 \end{equation}
 
-where each sub-triangle maps to the unit square with Jacobian $J_i(u,v) = O(uv)$, canceling the $1/r$ singularity.
+where each sub-triangle maps to the unit square with a Jacobian $J_i(u,v)\propto u$ that vanishes linearly at the singular vertex, canceling the $1/r$ singularity.
 
 \subsection{Adaptive Near-Panel Refinement}
 
@@ -277,19 +498,74 @@ For any $t = 2^k$, there exists $m, p, q$ such that the CPU and GPU implementati
 The power-of-two constraint ensures binary tree partitioning yields identical subtree structures across platforms. The mapping from CPU row-major to GPU column-major (cuTile) layout is a permutation matrix $P$ such that $A_{\text{GPU}} = P A_{\text{CPU}} P^T$.
 \end{proof}
 
-\section{Regression Test Suite}
+\section{Verification of the Boundary Integral Formulation}
 
-The test suite includes:
+\subsection{Package Regression Suite}
 
-\begin{enumerate}
-\item Backend dispatch tests for CPU, CUDA, and cuTile backends
-\item 2D geometry tests for Circle2D, Ellipse2D, Teardrop2D, FourierStar2D
-\item 3D geometry tests for Sphere3D
-\item Convergence verification with mesh refinement
-\item Capacitance matrix comparison with analytical values
-\end{enumerate}
+The package regression suite (\texttt{test/runtests.jl}, 61/61 passing on the CPU backend) covers backend dispatch, geometry construction and sampling, and the two-dimensional integral solver: contour discretization (unit normals, $\oint\kappa\,ds=2\pi$), the Kress weights, the identity $K1=-\tfrac12$ on curvilinear contours, the closed-form coupling cases below, and the cylindrical depletion solution. The same cases are printed with their convergence history by \texttt{test/tsv\_coupling\_benchmark.jl}.
 
-All tests pass with 20/20 success rate on CPU backend.
+\subsection{TSV-to-TSV and TSV-to-Liner Coupling Against Closed Forms}
+
+Four cross-sections with exact solutions test each equation of the formulation: the first-kind conductor equation~\eqref{eq:bie-cond} with the neutrality constraint~\eqref{eq:bie-neut} (cases A, B), and the second-kind interface equation~\eqref{eq:bie-diel} (cases C, D). All use $R=5$~\textmu m copper cores, a $0.5$~\textmu m liner, $\epsilon_{\mathrm{Si}}=11.7\epsilon_0$ and $\epsilon_{\mathrm{ox}}=3.9\epsilon_0$; reference values were evaluated independently by computer algebra.
+
+\begin{center}
+{\small\begin{tabular}{p{0.40\linewidth}p{0.25\linewidth}rr}
+\toprule
+Case & Closed form & $C$ (pF/m) & Rel.\ error \\
+\midrule
+A. Two TSVs in Si, $d=20$~\textmu m & $\pi\epsilon/\cosh^{-1}(d/2R)$ & 247.1227 & $2\times10^{-16}$ \\
+A. Two TSVs in Si, $d=12$~\textmu m & & 522.9270 & $6\times10^{-16}$ \\
+A. Two TSVs in Si, $d=10.5$~\textmu m & & 1033.4219 & $5\times10^{-14}$ \\
+B. Core in concentric oxide shell & $2\pi\epsilon/\ln(b/a)$ & 2276.4280 & $3\times10^{-13}$ \\
+B. Core offset by $0.2$~\textmu m & $2\pi\epsilon/\cosh^{-1}\!\frac{a^2+b^2-e^2}{2ab}$ & 2483.6363 & $5\times10^{-13}$ \\
+C. Core/liner/Si/shell at 12~\textmu m & series of two coaxial cells & 610.5496 & $3\times10^{-14}$ \\
+D. Two lined TSVs, liner set to $\epsilon_{\mathrm{Si}}$ & must equal case A & 247.1227 & $6\times10^{-15}$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\noindent Values are for $N=128$ nodes per contour. Figure~\ref{fig:convergence} shows the spectral convergence expected of the Kress rule: the error falls geometrically with $N$, at a rate set by the gap between the conductors, until it reaches rounding error.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\begin{semilogyaxis}[width=8.6cm,height=6.2cm,xlabel={nodes per contour $N$},ylabel={relative error in $C_{12}$},
+  xmin=24,xmax=136,ymin=1e-17,ymax=1e-3,xtick={32,64,128},grid=major,grid style={gray!25},
+  legend style={at={(0.97,0.97)},anchor=north east,font=\footnotesize,draw=gray!50},legend cell align=left]
+\addplot[fieldCol,very thick,mark=*] coordinates {(32,7.10e-5) (64,3.18e-9) (128,4.62e-14)};
+\addplot[cuCol!80!black,very thick,mark=square*] coordinates {(32,2.39e-9) (64,1.82e-14) (128,5.93e-16)};
+\addplot[magCol,very thick,mark=triangle*] coordinates {(32,2.09e-16) (64,2.09e-16) (128,2.09e-16)};
+\addplot[gray,dashed,domain=24:136,samples=2] {2.2e-16};
+\legend{$d=10.5$~\textmu m,$d=12$~\textmu m,$d=20$~\textmu m,rounding}
+\end{semilogyaxis}
+% geometry inset
+\begin{scope}[shift={(9.6,2.3)}]
+\fill[siCol] (-0.3,-1.9) rectangle (5.1,1.9);
+\foreach \xc in {1.1,3.7}{ \draw[thick,fill=cuCol] (\xc,0) circle (0.9); }
+\foreach \a/\b in {0/0,22/14,-22/-14,45/26,-45/-26}{
+  \draw[fieldCol,->] ({1.1+0.9*cos(\a)},{0.9*sin(\a)}) to[bend left=\b] ({3.7-0.9*cos(\a)},{0.9*sin(\a)});
+}
+\node at (1.1,0) {$+Q$}; \node at (3.7,0) {$-Q$};
+\draw[|<->|] (1.1,-1.35) -- node[below] {$d$} (3.7,-1.35);
+\draw[->] (1.1,0) ++(140:0.3) -- node[above right=-3pt,pos=0.4] {\footnotesize $R$} ++(140:0.6);
+\node at (2.4,1.55) {$C_{12}=\pi\epsilon/\cosh^{-1}\frac{d}{2R}$};
+\end{scope}
+\end{tikzpicture}
+\caption{Convergence of the computed TSV-to-TSV capacitance to the exact two-cylinder value (inset) as the number of quadrature nodes per contour doubles. Closer vias concentrate the charge on the facing sides and need more nodes, but the convergence stays geometric.}
+\label{fig:convergence}
+\end{figure}
+
+\subsection{Liner and Curvilinear Coupling}
+
+Replacing the matched liner of case D by SiO$_2$ lowers the coupling capacitance between the two vias from $247.1$ to $212.4$~pF/m ($-14\%$); this value has no closed form and is converged to ten digits between $N=64$ and $N=256$. For a curvilinear configuration without a closed form---two teardrop vias ($R=4$, $h=2$~\textmu m, pitch 20~\textmu m) and an elliptical trace ($3\times0.6$~\textmu m semi-axes) centred 14~\textmu m above them, in silicon---the Maxwell capacitance matrix is
+\begin{equation}
+C = \begin{pmatrix} 306.19 & -190.19 & -116.00\\ -190.19 & 317.74 & -127.55\\ -116.00 & -127.55 & 243.55\end{pmatrix}\ \text{pF/m},
+\end{equation}
+symmetric to rounding error, with zero column sums (charge neutrality) and one zero eigenvalue as required for an ungrounded system. It changes by $2\times10^{-8}$ relative between $N=32$ and $N=512$ and by less than $10^{-13}$ beyond $N=64$.
+
+The constant-charge Poisson solver was checked against the depletion solution~\eqref{eq:phidep}: with $N_A=10^{15}$~cm$^{-3}$, $r_{\mathrm{ox}}=5.5$ and $r_{\mathrm{dep}}=6.5$~\textmu m, imposing $\phi(r_{\mathrm{ox}})=\psi_s$ and $\phi(r_{\mathrm{dep}})=0$ returns a vanishing normal field at the depletion edge and $\phi'(r_{\mathrm{ox}})$ equal to the closed form, both to better than $10^{-9}$ relative.
+
+These benchmarks verify the two-dimensional electrostatic formulation only. The three-dimensional operators and the GPU backends have not been exercised, and none of these capacitances enters the 60~GHz S-parameter numbers of the next section.
 
 \section{60 GHz S-Parameter Baseline and Validation Status}
 
@@ -297,7 +573,7 @@ All tests pass with 20/20 success rate on CPU backend.
 
 The initial \texttt{tsv\_bem\_fix.jl} script was invalid (dead electrostatic solve, wrong port mapping as adjacent sub-panels, geometry inside keep-out, unphysical inductance scaling with 112/144 negative eigenvalues, and 4/9 zero coupling blocks). Two corrected analytical baselines were created:
 
-\textbf{(1) 4-port trace RLC baseline} (\texttt{tsv\_bem\_corrected.jl}, 60~GHz): ports outside keep-out verified; per-length $R'(\omega)$ with skin effect, $L'$, $C'$ microstrip estimates; $Z_0=50\,\Omega$ S extraction. Checks: $\max|S-S^T|=9.47\times10^{-19}$, $\sigma_{\max}(S)=0.999594\le 1$.
+\textbf{(1) 4-port trace RLC estimate} (\texttt{tsv\_bem\_corrected.jl}, 60~GHz): ports outside keep-out verified; per-length $R'(\omega)$ with skin effect, $L'$, $C'$ microstrip estimates; $Z_0=50\,\Omega$ S extraction. Each trace is modelled as a series $R$--$L$--$C$ branch (an open stub, hence $S_{11}\approx0$~dB), and the off-diagonal impedances are an ad hoc $10^{-6}/(j\omega C_m)$ with no TSV coupling. The cross-coupling levels below are therefore set by that scale factor and are \textbf{not a physical prediction}; only passivity and reciprocity are meaningful. Checks: $\max|S-S^T|=9.47\times10^{-19}$, $\sigma_{\max}(S)=0.999594\le 1$.
 \begin{center}
 \begin{tabular}{rrrr}
 \toprule
@@ -308,9 +584,83 @@ $S_{11}$ & $S_{21}$ & $S_{31}$ & $S_{41}$ \\
 \end{tabular}
 \end{center}
 
-\textbf{(2) 2D BEM+MTL extraction} (\texttt{bem2d\_capacitance.jl}): constant-panel Laplace BEM with image ground for per-unit-length $C_0,C_{\mathrm{ox}},L=\mu_0\epsilon_0 C_0^{-1}$ on 2-trace cross-section; MTL ABCD at 60~GHz gives $S_{11}\approx -22.3$~dB, $S_{21}\approx -0.50$~dB (30~\textmu m), $S_{21,\mathrm{cross}}\approx -85.9$~dB. \textbf{Defensible 2D quasi-static BEM; not 3D full-wave.}
+\textbf{(2) 2D BEM+MTL extraction} (\texttt{bem2d\_capacitance.jl}): constant-panel Laplace BEM with image ground for per-unit-length $C_0,C_{\mathrm{ox}},L=\mu_0\epsilon_0 C_0^{-1}$ on 2-trace cross-section; MTL ABCD at 60~GHz gives $S_{11}\approx -24.9$~dB, $S_{21}\approx -0.04$~dB (30~\textmu m), $S_{21,\mathrm{cross}}\approx -86.1$~dB (Figs.~\ref{fig:image} and~\ref{fig:rlgc}). \textbf{Defensible 2D quasi-static BEM; not 3D full-wave.}
 
-\textbf{(3) simple2 MTL cross-check} (\texttt{tsv\_mtl\_simple2.jl}): TL+via pi-model ABCD. 60~GHz: $S_{11}=-4.30$~dB, $S_{21}=-2.39$~dB, passive/reciprocal. Palace simple2 gives $S_{21}\approx -30.71$~dB stable under refinement but err norm $0.0140>10^{-2}$ and port/model mismatch; \textbf{not a validated cross-check.}
+\textbf{(3) simple2 MTL cross-check} (\texttt{tsv\_mtl\_simple2.jl}): TL+via pi-model ABCD. 60~GHz: $S_{11}=-4.49$~dB, $S_{21}=-2.27$~dB, passive/reciprocal. Palace simple2 gives $S_{21}\approx -30.71$~dB stable under refinement but err norm $0.0140>10^{-2}$ and port/model mismatch; \textbf{not a validated cross-check.}
+
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+\fill[oxCol!40] (-6,0) rectangle (6,2.7);
+\fill[gray!10] (-6,-2.3) rectangle (6,0);
+\draw[very thick,gndCol] (-6,0) -- (6,0);
+\foreach \x in {-5.8,-5.4,...,5.8}{ \draw[gndCol] (\x,0) -- ++(-0.18,-0.18); }
+% real traces
+\foreach \xc in {-2.6,2.6}{
+  \draw[thick,fill=cuCol] (\xc-0.9,0.7) rectangle (\xc+0.9,1.5);
+  \draw[thick,densely dashed,fill=cuCol!25] (\xc-0.9,-1.5) rectangle (\xc+0.9,-0.7);
+  \foreach \dx in {-0.675,-0.225,0.225,0.675}{
+    \fill (\xc+\dx,0.7) circle (0.035); \fill (\xc+\dx,1.5) circle (0.035);
+  }
+  \foreach \dy in {0.9,1.3}{
+    \fill (\xc-0.9,\dy) circle (0.035); \fill (\xc+0.9,\dy) circle (0.035);
+  }
+}
+\node at (-2.6,1.1) {$+\sigma$\ \ (1 V)};
+\node at (2.6,1.1) {0 V};
+\node at (-2.6,-1.1) {$-\sigma$};
+\node at (2.6,-1.1) {image};
+% field lines of trace 1
+\foreach \dx in {-0.6,-0.2,0.2,0.6}{ \draw[fieldCol,thick,->] (-2.6+\dx,0.68) -- (-2.6+\dx,0.04); }
+\draw[fieldCol,thick,->] (-3.52,1.0) to[out=180,in=90] (-4.3,0.04);
+\draw[fieldCol,thick,->] (-1.68,1.0) to[out=0,in=90] (-0.9,0.04);
+\draw[fieldCol,thick,->,dashed] (-1.68,1.35) to[out=20,in=160] (1.68,1.35);
+\node[fieldCol,fill=oxCol!40,inner sep=1pt] at (0,1.95) {$C_{12}$};
+\node[fieldCol] at (-4.75,0.75) {$C_{11}$};
+% distances to an observation point
+\fill (1.7,0.9) circle (0.05);
+\draw[magCol,thick] (-1.7,0.9) -- node[above,pos=0.62,fill=oxCol!40,inner sep=1pt] {$r$} (1.7,0.9);
+\draw[magCol,thick,densely dashed] (-1.7,-0.9) -- node[below,pos=0.5] {$r_{\mathrm{im}}$} (1.7,0.9);
+% labels and dimensions
+\node[right] at (3.9,2.35) {oxide, $\epsilon_r$};
+\node[right,gndCol] at (3.9,0.25) {ground, $\phi=0$};
+\node[right,gray] at (3.9,-1.9) {image half-space};
+\draw[|<->|] (-3.5,1.75) -- node[above,font=\footnotesize] {$w$} (-1.7,1.75);
+\draw[|<->|] (3.75,0.7) -- node[right,font=\footnotesize] {$t$} (3.75,1.5);
+\draw[|<->|] (-5.4,0) -- node[left,font=\footnotesize] {$h_{\mathrm{ox}}$} (-5.4,0.7);
+\draw[|<->|] (-2.6,2.45) -- node[above,font=\footnotesize] {$s$} (2.6,2.45);
+\end{tikzpicture}
+\caption{Cross-section solved by the 2D panel BEM (not to scale; $w=2$, $t=1$, $h_{\mathrm{ox}}=0.5$, $s=40$~\textmu m). The ground plane is removed and replaced by mirror conductors carrying the opposite charge, so that each constant-strength panel contributes $-\frac{\sigma\ell}{2\pi\epsilon}\left(\ln r-\ln r_{\mathrm{im}}\right)$ at a collocation point (dots). Driving one trace to 1~V with the other grounded gives one column of the capacitance matrix: the charge returned to the ground plane sets $C_{11}$ and the small charge induced on the neighbour sets $C_{12}$.}
+\label{fig:image}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{circuitikz}[american,font=\small,scale=0.95]
+\draw (-0.6,3.2) node[left] {$V_1(z)$} to[short,o-,i=$I_1$] (0.8,3.2) to[R,l=$R'\Delta z$] (3.0,3.2) to[L,l=$L'_{11}\Delta z$] (5.2,3.2) to[short,-o] (9.2,3.2) node[right] {$V_1(z+\Delta z)$};
+\draw (-0.6,0) node[left] {$V_2(z)$} to[short,o-,i_=$I_2$] (0.8,0) to[R,l_=$R'\Delta z$] (3.0,0) to[L,l_=$L'_{22}\Delta z$] (5.2,0) to[short,-o] (9.2,0) node[right] {$V_2(z+\Delta z)$};
+\draw (6.3,3.2) to[C,l=$C'_{m}\Delta z$,*-*] (6.3,0);
+\draw (8.1,3.2) to[C,l_=$C'_{g}\Delta z$,*-] (8.1,4.9) -- (8.1,5.0);
+\draw (8.1,0) to[C,l=$C'_{g}\Delta z$,*-] (8.1,-1.7) node[ground] {};
+\draw[thick] (7.75,5.0) -- (8.45,5.0);
+\draw (7.87,5.1) -- (8.33,5.1);
+\draw (7.99,5.2) -- (8.21,5.2);
+\draw[magCol,thick,<->] (4.1,2.75) -- node[right] {$L'_{12}\Delta z$} (4.1,0.45);
+\end{circuitikz}
+\caption{One cell of length $\Delta z$ of the coupled-line model that converts the extracted per-unit-length matrices into S-parameters. Series skin-effect resistance and self-inductance carry each line's current; the lines interact through the mutual inductance $L'_{12}$ and the mutual capacitance $C'_m=-C'_{12}$, and each returns displacement current to ground through $C'_g=C'_{11}+C'_{12}$. Letting $\Delta z\to0$ gives the telegrapher system~\eqref{eq:telegrapher}.}
+\label{fig:rlgc}
+\end{figure}
+
+\paragraph{Line model.} The panel BEM of Fig.~\ref{fig:image} yields the capacitance matrices $C_0$ (dielectric removed) and $C'$ (with dielectric). The inductance and conductor loss per unit length are
+\begin{equation}
+L' = \mu_0\epsilon_0\, C_0^{-1}, \qquad R' = \frac{R_s}{2(w+t)}\,I, \qquad R_s=\sqrt{\frac{\omega\mu_0}{2\sigma_{\mathrm{Cu}}}},
+\end{equation}
+the latter assuming skin-depth current on the full trace perimeter. The coupled lines of Fig.~\ref{fig:rlgc} obey
+\begin{equation}
+\frac{d}{dz}\begin{pmatrix}\mathbf{V}\\ \mathbf{I}\end{pmatrix} = -\begin{pmatrix}0 & R'+j\omega L'\\ j\omega C' & 0\end{pmatrix}\begin{pmatrix}\mathbf{V}\\ \mathbf{I}\end{pmatrix}, \label{eq:telegrapher}
+\end{equation}
+whose matrix exponential over the line length gives the chain (ABCD) matrix and, with $Z_0=50\,\Omega$ terminations, the S-parameters. An earlier version of the script used $R'=R_s(2/w+2/t)$, which overstates the resistance by a factor of 18 and produced $S_{21}\approx-0.50$~dB; the values quoted above use the corrected expression.
 
 \subsection{Palace Full-Wave Attempts (Not Yet Validated)}
 
@@ -318,7 +668,7 @@ $S_{11}$ & $S_{21}$ & $S_{31}$ & $S_{41}$ \\
 
 \textbf{v3 edge-port TSV} (\texttt{test/palace\_tsv\_2port\_v3}): Gmsh OCC fragmentation produced invalid MFEM mesh topology (``Interior triangular face found connecting elements''). \textbf{Blocked}.
 
-\textbf{simple2 edge-port TSV-like} (\texttt{test/palace\_tsv\_simple2}): 1~GHz Order~1: $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB, err norm 0.187, $\max|S-S^T|=1.3\times10^{-9}$, $\sigma_{\max}=0.632$ (passive/reciprocal). 60~GHz: O1 err 0.188; O2 (25k) err 0.0246; O2 (42k) err 0.0205; O2+AMR(1) err 0.0188; O2+AMR(2) $S_{11}=-4.24$~dB, $S_{21}=-30.71$~dB, err norm 0.0140. $S_{21}$ stable across all refinements while MTL gives $-2.39$~dB. \textbf{Discrepancy analysis:} lumped port spans full outer z-extent, exciting radiating/parallel-plate modes absorbed by ABC; S21 stability under refinement indicates model/port-definition mismatch. A trace-to-ground z-restricted port redesign was attempted but produced no valid outer-boundary port faces after OCC BooleanFragments (boundary mesh missing in port corridor), blocking execution. \textbf{Not validated/publication-grade.}
+\textbf{simple2 edge-port TSV-like} (\texttt{test/palace\_tsv\_simple2}): 1~GHz Order~1: $S_{11}=-4.40$~dB, $S_{21}=-30.56$~dB, err norm 0.187, $\max|S-S^T|=1.3\times10^{-9}$, $\sigma_{\max}=0.632$ (passive/reciprocal). 60~GHz: O1 err 0.188; O2 (25k) err 0.0246; O2 (42k) err 0.0205; O2+AMR(1) err 0.0188; O2+AMR(2) $S_{11}=-4.24$~dB, $S_{21}=-30.71$~dB, err norm 0.0140. $S_{21}$ stable across all refinements while MTL gives $-2.27$~dB. \textbf{Discrepancy analysis:} lumped port spans full outer z-extent, exciting radiating/parallel-plate modes absorbed by ABC; S21 stability under refinement indicates model/port-definition mismatch. A trace-to-ground z-restricted port redesign was attempted but produced no valid outer-boundary port faces after OCC BooleanFragments (boundary mesh missing in port corridor), blocking execution. \textbf{Not validated/publication-grade.}
 
 The earlier 4-port Palace run (\texttt{postpro\_tsv\_driven/}) is invalid: mistagged port sidewalls, 93.5\% power loss in lossless domain, $Z_{\mathrm{in}}\approx 84+3.2j\,\Omega$, error norm 0.871.
 
@@ -362,7 +712,7 @@ gmsh -3 out.geo -o out.msh -format msh2
 
 \section{Conclusion}
 
-This draft documents the CurvilinearTSV formulation, an adversarial audit of the initial 60~GHz S-parameter pipeline, and remediation steps. The initial Julia BEM and Palace S-parameter results are invalid and must not be used. gds2mesh has been improved (micron units, strict Gmsh exit, physical-tag tests, hierarchy flattening, Palace absorbing/PEC surface tagging) and tested (30/30). A corrected analytical RLC baseline is provided with passivity/reciprocity checks. Palace full-wave validation remains not validated (v2 non-physical; v3 mesh-topology abort; simple2 physical but unconverged and mismatched to MTL, error norm 0.176). No validated 60~GHz cross-check is reported.
+This draft documents the CurvilinearTSV formulation, an adversarial audit of the initial 60~GHz S-parameter pipeline, and remediation steps. The initial Julia BEM and Palace S-parameter results are invalid and must not be used. gds2mesh has been improved (micron units, strict Gmsh exit, physical-tag tests, hierarchy flattening, Palace absorbing/PEC surface tagging) and tested (30/30). A corrected analytical RLC baseline is provided with passivity/reciprocity checks. Palace full-wave validation remains not validated (v2 non-physical; v3 mesh-topology abort; simple2 physical but unconverged and mismatched to MTL, error norm 0.0140). No validated 60~GHz cross-check is reported.
 
 \appendix
 

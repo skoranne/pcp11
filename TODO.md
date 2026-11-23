@@ -24,8 +24,13 @@ Address review-identified problems for 60 GHz TSV/trace S-parameter validation a
 
 ### Julia baselines / BEM mitigation (pcp11)
 - [x] Corrected analytical 4-port RLC baseline: `CurvilinearTSV/test/tsv_bem_corrected.jl`, `tsv_sparameters_60ghz_corrected.csv`. Passive/reciprocal.
-- [x] 2D quasi-static Laplace BEM+MTL extraction: `CurvilinearTSV/test/bem2d_capacitance.jl`. 60GHz `S11=-22.329 dB, S21=-0.501 dB, cross=-85.857 dB` (30 µm, 2-trace cross-section).
-- [x] Simple2 MTL baseline: `CurvilinearTSV/test/tsv_mtl_simple2.jl`. 60GHz `S11=-4.30 dB, S21=-2.39 dB`, passive/reciprocal.
+- [x] 2D quasi-static Laplace BEM+MTL extraction: `CurvilinearTSV/test/bem2d_capacitance.jl`. 60GHz `S11=-24.892 dB, S21=-0.042 dB, cross=-86.116 dB` (30 µm, 2-trace cross-section). Rerun 2026-11-22 after fixing skin-effect resistance to `Rs/(2(w+t))`; the earlier `-22.329/-0.501/-85.857` used `Rs*(2/w+2/t)`, 18x too high.
+- [x] 2026-11-22 `main.tex` math corrections (jump relations/operators, cylindrical depletion solution and capacitance, Kress weights, Duffy Jacobian, 3D proof sign), author set to Sandeep Koranne, six TikZ/pgfplots figures added; PDF now 14pp. `comparison_report` author also set; its body not reviewed.
+- [x] 2026-11-22 BIE formulation verified: `CurvilinearTSV/test/tsv_coupling_benchmark.jl` (2D solver vs closed forms: two-cylinder TSV pair, concentric/eccentric liner, layered coax, lined pair; rel. err 1e-13..1e-16 at N=128; teardrop pair + elliptical trace self-converged). Added missing `src/Geometry/Discretize2D.jl` (`DiscretizedCurve2D`, `discretize`).
+- [x] 2026-11-22 Solver wired into package as `CurvilinearTSV.BIE` (`Quadrature`/`Kernels`/`Physics` are aliases); `runtests.jl` now 61/61 incl. closed-form TSV coupling, liner, dielectric interface, K1=-1/2, and cylindrical depletion (Poisson) checks. Run with `julia --project=CurvilinearTSV -e 'using Pkg; Pkg.test()'`. Still never executed: 3D operators, GPU backends; `Structures.jl`/`BoundaryConditions.jl` not included.
+- [ ] `tsv_bem_corrected.jl` is not a physical model (series R-L-C open stubs, off-diagonal `1e-6/(jwCm)` fudge, no TSV coupling); its -65/-71 dB cross-coupling is an artifact. Paper now says so.
+- [x] 2026-11-22 `tsv_mtl_simple2.jl` was hard-coded to 1 GHz (gives S21=-0.14 dB); set to 60 GHz, numbers below regenerated (previously quoted -4.30/-2.39 not reproducible).
+- [x] Simple2 MTL baseline: `CurvilinearTSV/test/tsv_mtl_simple2.jl`. 60GHz `S11=-4.49 dB, S21=-2.27 dB`, passive/reciprocal.
 
 ### Palace debugging / evidence (pcp11)
 - [x] v2 debug: fixed PEC-on-interface, bottom-gap misclassification. Result invalid: `S11=-7.532e-5 dB, S21=-257.492 dB`, err norm `0.909`.
@@ -49,7 +54,7 @@ Address review-identified problems for 60 GHz TSV/trace S-parameter validation a
 - [ ] Build boundary-meshing-safe 2-port model with correct trace-to-ground lumped port on same geometry/materials.
 - [ ] Achieve err norm `<1e-2` with mesh/order/AMR convergence.
 - [ ] Demonstrate passivity, reciprocity, energy/loss sanity at 60GHz.
-- [ ] Resolve S21 discrepancy (`-30.71 dB` Palace vs `-2.39 dB` MTL) — currently attributed to port/model mismatch; S21 stable under refinement.
+- [ ] Resolve S21 discrepancy (`-30.71 dB` Palace vs `-2.27 dB` MTL) — currently attributed to port/model mismatch; S21 stable under refinement.
 - [ ] Replace/retire invalid v2/v3 evidence in final validated comparison.
 
 **Blocker:** OCC BooleanFragments drop/mis-mesh outer-boundary port-corridor faces; z-restricted port and stub extension produced no valid port surfaces. Needs boundary-meshing-safe CAD/mesh strategy (non-OCC-fragment workflow or manual mesh repair).

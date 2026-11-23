@@ -12,7 +12,7 @@ trace_w=6e-6; trace_t=2e-6; gnd_t=2e-6
 L_top = 60e-6 - 6e-6  # 54um
 L_bot = 60e-6 - 6e-6
 
-f = 1e9
+f = 60e9  # frequency quoted in the paper (was hard-coded to 1e9)
 omega = 2*pi*f
 
 # Microstrip-like per-length on Si (simplified effective medium)
@@ -67,13 +67,13 @@ S12 = 2*(A*D-B*Cc)/den
 S22 = (-A + B/Z0ref - Cc*Z0ref + D)/den
 S = [S11 S12; S21 S22]
 
-println("=== MTL/RLC extraction (simple2, 1 GHz) ===")
+@printf("=== MTL/RLC extraction (simple2, %.1f GHz) ===\n", f/1e9)
 @printf("eps_eff=%.4f Z0_ms=%.2f Ohm\n", eps_eff, Z0_ms)
 @printf("Rpl=%.3e Ohm/m Lpl=%.3e H/m Gpl=%.3e S/m Cpl=%.3e F/m\n", Rpl,Lpl,Gpl2,Cpl)
 @printf("Rvia=%.3e Ohm Lvia=%.3e H Cox=%.3e F\n", Rvia,Lvia,Cox)
 @printf("S11=%.6f dB ang=%.3f deg\n", 20*log10(abs(S11)), rad2deg(angle(S11)))
 @printf("S21=%.6f dB ang=%.3f deg\n", 20*log10(abs(S21)), rad2deg(angle(S21)))
-@printf("S12=%.6f dB S22=%.6f dB\n", 20*log10(abs(S12)), rad2deg(angle(S22)))
+@printf("S12=%.6f dB S22=%.6f dB\n", 20*log10(abs(S12)), 20*log10(abs(S22)))
 println("max|S-S^T|=", maximum(abs.(S-transpose(S))))
 println("sigma_max(S)=", maximum(svdvals(S)))
 println("passive=", maximum(svdvals(S)) <= 1+1e-9)

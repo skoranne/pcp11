@@ -1,0 +1,17 @@
+name = "RedwoodXLS"
+uuid = "f0c1de1a-4b2f-4f88-9a12-7e3c8d5a6b90"
+version = "0.1.0"
+authors = ["Sandeep Koranne"]
+description = "REDWOOD accelerator -> JuliaXLS (XLS/XLA-HLO) datapath, SkyWater130 SRAM generation, and chip floorplan"
+
+[deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Random = "9a3f8284-a2c9-5f02-9a59-5b662e2982aa"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
+
+[targets]
+test = ["Test", "TestItems"]

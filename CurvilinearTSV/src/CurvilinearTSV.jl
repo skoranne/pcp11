@@ -213,19 +213,38 @@ export AbstractSurface3D, Sphere3D, sample_sphere_3d
 
 end # module Geometry
 
-module Quadrature
-# Quadrature rules for boundary integral equations
-end
+# Boundary integral solver: contour discretization, quadrature, kernels, assembly and
+# electrostatic solvers. The sources share one namespace, so they live in a single module.
+module BIE
+using LinearAlgebra
+using StaticArrays
+using SpecialFunctions
+using Krylov
+using FastGaussQuadrature
+using ..Backends
+import ..Geometry: AbstractCurve2D, Circle2D, Ellipse2D, Teardrop2D, FourierStar2D
 
-module Kernels
-# Kernel functions and assembly routines
-end
+include("Geometry/Discretize2D.jl")
+include("Geometry/Surfaces3D.jl")
+include("Quadrature/Quadrature2D.jl")
+include("Quadrature/Quadrature3D.jl")
+include("Kernels/GreensFunctions.jl")
+include("Kernels/LinearSolvers.jl")
+include("Kernels/AssembleCPU.jl")
+include("Physics/Electrostatics.jl")
 
-module Physics
-# Physics models for electrostatics
-end
+export DiscretizedCurve2D, discretize, kress_log_weights
+export assemble_slp_2d, assemble_dlp_2d, assemble_adlp_2d
+export solve_capacitance_2d_exterior, solve_capacitance_2d_coaxial
+export solve_multidielectric_2d, solve_poisson_2d_annular
+end # module BIE
+
+# Historical submodule names; all three refer to the shared solver namespace.
+const Quadrature = BIE
+const Kernels = BIE
+const Physics = BIE
 
 # Re-export submodules
-export Backends, Geometry, Quadrature, Kernels, Physics
+export Backends, Geometry, BIE, Quadrature, Kernels, Physics
 
 end
