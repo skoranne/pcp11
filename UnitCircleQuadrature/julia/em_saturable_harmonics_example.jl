@@ -64,7 +64,7 @@ function main()
             end
         end
         for k in harmonics
-            ck, n = rational_coeff(A, k)
+            ck, _ = rational_coeff(A, k)
             i = findfirst(<(1e-12), fft_err[k])
             @printf("%7.0f %10.6f %3d %+22.15e %21.1e %16s\n", A, a, k, real(ref[k+1]),
                     abs(ck - ref[k+1]) / abs(ref[2]), i === nothing ? ">$(Ms[end])" : string(Ms[i]))

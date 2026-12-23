@@ -164,21 +164,21 @@ function main()
     ks = 10.0 .^ (0:-1:-6)
     @printf("%8s %10s %10s %10s %14s\n", "k", "cond(V)", "cond(W)", "cond(WV)", "σmin(WV)")
     lV = Float64[]; lW = Float64[]; lWV = Float64[]
-    for k in ks
-        C = ellipse(a1, a2, 257); V, _ = V_Kp(C, k); W = hypersingular(C, V, k)
-        s = svdvals(W * V)
-        push!(lV, cond(V)); push!(lW, cond(W)); push!(lWV, s[1] / s[end])
-        @printf("%8.0e %10.2e %10.2e %10.2e %14.2e\n", k, lV[end], lW[end], lWV[end], s[end])
+    for kval in ks
+        Ck = ellipse(a1, a2, 257); Vk, _ = V_Kp(Ck, kval); Wk = hypersingular(Ck, Vk, kval)
+        s = svdvals(Wk * Vk)
+        push!(lV, cond(Vk)); push!(lW, cond(Wk)); push!(lWV, s[1] / s[end])
+        @printf("%8.0e %10.2e %10.2e %10.2e %14.2e\n", kval, lV[end], lW[end], lWV[end], s[end])
     end
 
     # ---------------------------------------------------------------- 3. resonances
     println("\n3. Interior resonances: σmin vs k (N = 129)")
     kk = range(0.5, 8.0; length=300)
     sV = Float64[]; sW = Float64[]; sWV = Float64[]; sC = Float64[]
-    for k in kk
-        C = ellipse(a1, a2, 129); V, Kp = V_Kp(C, k); W = hypersingular(C, V, k)
-        push!(sV, svdvals(V)[end]); push!(sW, svdvals(W)[end] / k); push!(sWV, svdvals(W * V)[end])
-        push!(sC, svdvals(I / 2 + Kp - im * k * V)[end])     # direct Burton–Miller-type CFIE (TM)
+    for kval in kk
+        Cr = ellipse(a1, a2, 129); Vr, Kpr = V_Kp(Cr, kval); Wr = hypersingular(Cr, Vr, kval)
+        push!(sV, svdvals(Vr)[end]); push!(sW, svdvals(Wr)[end] / kval); push!(sWV, svdvals(Wr * Vr)[end])
+        push!(sC, svdvals(I / 2 + Kpr - im * kval * Vr)[end])     # direct Burton–Miller-type CFIE (TM)
     end
     dips = [kk[i] for i in 2:length(kk)-1 if sWV[i] < sWV[i-1] && sWV[i] < sWV[i+1] && sWV[i] < 1e-2]
     println("   σmin(WV) dips (< 1e-2) at k ≈ ", join([@sprintf("%.3f", d) for d in dips], ", "))

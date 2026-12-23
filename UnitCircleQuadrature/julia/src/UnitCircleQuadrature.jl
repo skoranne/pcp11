@@ -80,13 +80,13 @@ function cmv(δ::AbstractVector, u)
 end
 
 "Nodes = eigenvalues, weights = |first component|² of unit eigenvectors."
-function rule_from_unitary(U)
+function rule_from_unitary(U::AbstractMatrix)
     F = eigen(U)
     W = F.vectors
-    w = [abs2(W[1, j]) / sum(abs2, view(W, :, j)) for j in axes(W, 2)]
+    w = [abs2(W[1, j]) / sum(abs2, @view W[:, j]) for j in axes(W, 2)]
     z = F.values ./ abs.(F.values)          # project onto T (on T up to rounding)
     p = sortperm(angle.(z))
-    z[p], w[p]
+    return z[p], w[p]
 end
 
 """
@@ -95,8 +95,10 @@ end
 n-point polynomial Szegő rule, n = length(δ)+1 ([S15] Thms 4.6/4.7).
 Exact for zᵏ, |k| ≤ n-1.
 """
-szego_rule(δ, u=1.0; form=:hessenberg) =
-    rule_from_unitary(form === :hessenberg ? szego_hessenberg(δ, u) : cmv(δ, u))
+function szego_rule(δ::AbstractVector{<:Number}, u::Number=1.0; form::Symbol=:hessenberg)
+    U = form === :hessenberg ? szego_hessenberg(δ, u) : cmv(δ, u)
+    return rule_from_unitary(U)
+end
 
 """
     mobius_matrix(M, α)
@@ -126,31 +128,34 @@ n-point rational Szegő rule, n = length(δ)+1, poles α[1:n-1] in D.  Exact on
 L_{-(n-1),n-1} ([S15] Thm 8.2, Cor 8.3).  `u` replaces δₙ in the Hessenberg/CMV
 matrix; [S15] parametrises the para-orthogonal function φₙ + vφₙ* by v instead.
 """
-rational_szego_rule(δ, α, u=1.0; form=:hessenberg) =
-    rule_from_unitary(mobius_matrix(form === :hessenberg ? szego_hessenberg(δ, u) : cmv(δ, u), α))
+function rational_szego_rule(δ::AbstractVector{<:Number}, α::AbstractVector{<:Number}, u::Number=1.0; form::Symbol=:hessenberg)
+    U = form === :hessenberg ? szego_hessenberg(δ, u) : cmv(δ, u)
+    return rule_from_unitary(mobius_matrix(U, α))
+end
 
 apply_rule(f, z, w) = sum(w .* f.(z))
 
 "Golub–Meurant: Iₙ(f) = e₁ᵀ f(U) e₁ for a matrix function (e.g. `exp`)."
 golub_meurant(fmat, U) = fmat(U)[1, 1]
 
-lebesgue_deltas(n) = zeros(ComplexF64, n - 1)
-function poisson_deltas(n, r)
+lebesgue_deltas(n::Integer) = zeros(ComplexF64, n - 1)
+function poisson_deltas(n::Integer, r::Number)
     d = zeros(ComplexF64, n - 1)
-    n ≥ 2 && (d[1] = -r)
-    d
+    n ≥ 2 && (d[1] = -ComplexF64(r))
+    return d
 end
 
 "Roots of a monic polynomial, coefficients highest power first, via the companion matrix."
-function poly_roots(c::AbstractVector)
-    c = c ./ c[1]
+function poly_roots(c::AbstractVector{<:Number})
     n = length(c) - 1
+    n <= 0 && return ComplexF64[]
+    c1 = ComplexF64.(c ./ c[1])
     C = zeros(ComplexF64, n, n)
-    C[1, :] = -c[2:end]
+    C[1, :] .= .-c1[2:end]
     for i in 2:n
         C[i, i-1] = 1
     end
-    eigvals(C)
+    return eigvals(C)
 end
 
 """
