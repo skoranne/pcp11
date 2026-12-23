@@ -1,0 +1,33 @@
+0. Operator checks
+  [PASS] circle: V on modes |m|<=20 vs (iπa/2) J_m H_m (rel): 3.58e-14 (tol 1e-10)
+  [PASS] circle: W on modes |m|<=20 vs -(iπk²a/2) J_m' H_m': 1.20e-14 (tol 1e-09)
+  [PASS] circle: K' on modes |m|<=20 vs (iπka/4)(J_m H_m)': 1.11e-15 (tol 1e-10)
+  [PASS] ellipse N=65: ‖WVf - (f/4 - K'²f)‖/‖f‖: 6.65e-11 (tol 1e-06)
+  [PASS] ellipse N=129: ‖WVf - (f/4 - K'²f)‖/‖f‖: 1.30e-14 (tol 1e-10)
+  [PASS] ellipse N=257: ‖WVf - (f/4 - K'²f)‖/‖f‖: 2.11e-14 (tol 1e-10)
+
+1. Dense-discretisation breakdown (k = 2, plane wave, TM sound-soft: V φ = -u_inc)
+     N    cond(V)    cond(W)   cond(WV)     GMRES(V)    GMRES(WV)   cond(WV), N-1 even
+    33       26.5       27.2       2.98           23            9                123.0
+    65       56.6       56.6       2.98           27            9                543.0
+   129      118.2      116.8       2.98           28            9               2274.2
+   257      242.8      239.1       2.98           28            9               9302.0
+   513      494.3      486.1       2.98           28            9              37618.1
+  1025      999.8      982.7       2.98           28            9             151293.3
+
+2. Low-frequency behaviour (N = 257)
+       k    cond(V)    cond(W)   cond(WV)       σmin(WV)
+   1e+00   4.22e+02   5.16e+02   3.76e+00       1.42e-01
+   1e-01   1.26e+03   2.58e+04   2.83e+01       1.02e-02
+   1e-02   2.18e+03   2.61e+06   1.61e+03       1.78e-04
+   1e-03   3.15e+03   2.61e+08   1.11e+05       2.57e-06
+   1e-04   4.14e+03   2.61e+10   8.47e+06       3.38e-08
+   1e-05   5.14e+03   2.61e+12   6.83e+08       4.19e-10
+   1e-06   6.14e+03   2.59e+14   5.67e+10       5.05e-12
+
+3. Interior resonances: σmin vs k (N = 129)
+   σmin(WV) dips (< 1e-2) at k ≈ 1.353, 2.457, 2.908, 3.059, 3.560, 3.686, 3.911, 4.538, 4.639, 4.814, 5.416, 5.567, 5.642, 5.717, 5.793, 6.344, 6.420, 6.771, 7.172, 7.247, 7.799
+   min over k of σmin: V 2.0e-04, W/k 1.6e-05, WV 1.8e-05, CFIE (1/2+K'-ikV) 4.24e-01
+
+ALL CHECKS PASS
+julia --project=. -t auto calderon_2d_demo.jl  167.68s user 6.79s system 363% cpu 47.970 total
