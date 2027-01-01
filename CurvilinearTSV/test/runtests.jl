@@ -196,3 +196,150 @@ end
     # long conductors: partial-inductance loop value approaches the 2D thin-wire value
     @test isapprox(Ll[1, 1] / 2000um, B.MU0 / pi * log(d / R); rtol=0.02)
 end
+
+@testset "OffsetCurve2D, HBM structures, 50 nm ultra-thin liners & Fibonacci sphere" begin
+    B = CurvilinearTSV.BIE
+    G = CurvilinearTSV.Geometry
+    eps0 = B.EPS0; eps_ox_val = 3.9 * eps0; um = 1e-6; nm = 1e-9
+
+    # Fibonacci golden-angle sphere sampler: sample mean near origin and azimuths span all 4 quadrants evenly
+    spts = G.sample_sphere_3d(G.Sphere3D(1.0), 120)
+    @test norm(sum(spts) / length(spts)) < 0.03
+    quads = [count(p -> (p[1] >= 0) == sx && (p[2] >= 0) == sy, spts) for sx in (true, false) for sy in (true, false)]
+    @test all(25 <= q <= 35 for q in quads)
+
+    # HBM structure builders & 60 GHz complex silicon permittivity from Structures.jl
+    st = G.TSVMaterialStack()
+    esi_60g = G.complex_eps_si(st, 60e9)
+    @test real(esi_60g) ≈ st.eps_r_si * eps0
+    @test imag(esi_60g) ≈ -st.sigma_si / (2pi * 60e9)
+    gsg = G.build_hbm_gsg_array()
+    @test length(gsg.tsvs) == 3 && [v.role for v in gsg.tsvs] == [:ground, :signal, :ground]
+    diff_arr = G.build_hbm_differential_array()
+    @test length(diff_arr.tsvs) == 4 && [v.role for v in diff_arr.tsvs] == [:ground, :signal, :signal, :ground]
+
+    # OffsetCurve2D exact Frenet-Serret normal offset geometry
+    td = G.Teardrop2D(0.0, 0.0, 4um, 1.5um)
+    oc = G.OffsetCurve2D(td, 50nm)
+    ok_reg, min_fac = G.verify_offset_regularity(oc)
+    @test ok_reg && min_fac > 0.9
+    dc_td = B.discretize(td, 128)
+    dc_oc = B.discretize(oc, 128)
+    @test isapprox(sum(dc_oc.curvatures .* dc_oc.weights), 2pi; rtol=1e-12)
+    # Every point on OffsetCurve2D is displaced strictly by +50 nm along the outward normal of base curve
+    @test maximum(norm((dc_oc.pts[j] - dc_td.pts[j]) - 50nm * dc_td.normals[j]) for j in 1:128) < 1e-19
+
+    # 50 nm ultra-thin coaxial liner on 5 um TSV at N = 64 (requires upsample factor ~ 50 >> old clamp 8)
+    R_in = 5.0um; R_out = R_in + 50nm
+    c_exact = 2pi * eps_ox_val / log(R_out / R_in)
+    res_50nm = B.solve_capacitance_2d_coaxial(G.Circle2D(R_in), G.Circle2D(R_out), eps_ox_val; N=64)
+    @test abs(res_50nm.C - c_exact) / c_exact < 1e-10
+    @test abs(res_50nm.Q_in + res_50nm.Q_out) / res_50nm.Q_in < 1e-11
+
+    # 50 nm OffsetCurve2D teardrop liner N-convergence (N=64 vs N=128)
+    c_td_64  = B.solve_capacitance_2d_coaxial(td, oc, eps_ox_val; N=64).C
+    c_td_128 = B.solve_capacitance_2d_coaxial(td, oc, eps_ox_val; N=128).C
+    @test abs(c_td_64 - c_td_128) / c_td_128 < 1e-9
+end
+
+@testset "2D Modified-Helmholtz skin-effect BIE (DC to 60 GHz)" begin
+    B = CurvilinearTSV.BIE
+    G = CurvilinearTSV.Geometry
+    um = 1e-6
+    R = 5.0um
+    sigma_cu = 5.8e7
+    circ = G.Circle2D(R)
+
+    # Compare against exact analytical Kelvin-Bessel internal impedance Z_int = (γ / (2π σ R)) I_0(γ R) / I_1(γ R)
+    for f in (1e5, 1e7, 5e8, 2e9, 10e9, 30e9, 60e9)
+        ω = 2pi * f
+        γ = sqrt(im * ω * B.MU0 * sigma_cu)
+        z_exact = (γ / (2pi * sigma_cu * R)) * (besseli(0, γ * R) / besseli(1, γ * R))
+        res = B.solve_internal_impedance_2d(circ, f, sigma_cu; N=64)
+        @test abs(res.Z_int - z_exact) / abs(z_exact) < 2e-6
+        @test abs(res.R_ac - real(z_exact)) / real(z_exact) < 2e-6
+    end
+
+    # Teardrop cross-section DC resistance limit R_dc = 1 / (σ Area) and monotone skin-effect growth to 60 GHz
+    td = G.Teardrop2D(0.0, 0.0, 4um, 1.5um)
+    dc_td = B.discretize(td, 128)
+    area_td = 0.5 * sum(dot(dc_td.pts[j], dc_td.normals[j]) * dc_td.weights[j] for j in 1:128)
+    r_dc_exact = 1.0 / (sigma_cu * area_td)
+    z_10k = B.solve_internal_impedance_2d(td, 1e4, sigma_cu; N=64)
+    z_2g  = B.solve_internal_impedance_2d(td, 2e9, sigma_cu; N=64)
+    z_60g = B.solve_internal_impedance_2d(td, 60e9, sigma_cu; N=64)
+    @test isapprox(z_10k.R_ac, r_dc_exact; rtol=5e-4)
+    @test z_60g.R_ac > 3.0 * z_2g.R_ac > 3.0 * z_10k.R_ac
+    @test z_60g.L_int < z_2g.L_int
+
+    # Combined multi-conductor skin R(f) + total L_ext + L_int(f)
+    rl_60g = B.solve_skin_rl_2d([G.Circle2D(0.0, 0.0, R), G.Circle2D(20um, 0.0, R)], [2], 60e9, sigma_cu; N=64)
+    l_ext_exact = (B.MU0 / pi) * acosh(20um / (2R))
+    @test rl_60g.L_loop[1, 1] > l_ext_exact
+    @test isapprox(rl_60g.R_loop[1, 1], 2.0 * B.solve_internal_impedance_2d(circ, 60e9, sigma_cu; N=64).R_ac; rtol=1e-10)
+end
+
+@testset "3D Curvilinear BIE: p-convergence, coaxial shield, Poisson shell & 3D TSV meshing" begin
+    B = CurvilinearTSV.BIE
+    G = CurvilinearTSV.Geometry
+    eps0 = B.EPS0; um = 1e-6
+
+    # 1. Cubed-sphere p-refinement (nsub=1, order = 4 -> 6 -> 8 -> 10) spectral convergence
+    c_sph_exact = 4pi * eps0 * 1.0
+    errs = Float64[]
+    for ord in (4, 6, 8, 10)
+        ds = B.discretize_surface(G.Sphere3D(1.0); nsub=1, order=ord)
+        ops = B.assemble_bie_3d(ds, ds, CPUBackend(; threaded=true); need_dlp=true)
+        @test maximum(abs.(ops.V * ones(length(ds.pts)) .- 1.0)) < 1e-9
+        @test maximum(abs.(ops.D * ones(length(ds.pts)) .+ 0.5)) < 1e-9
+        c_num = B.solve_capacitance_3d_isolated(ds, eps0).C
+        push!(errs, abs(c_num - c_sph_exact) / c_sph_exact)
+    end
+    @test errs[1] < 2e-5
+    @test errs[2] < 1e-8
+    @test errs[3] < 1e-10
+    @test errs[4] < 1e-12
+
+    # Threaded vs serial assembly parity
+    ds4 = B.discretize_surface(G.Sphere3D(1.0); nsub=1, order=4)
+    V_th = B.assemble_bie_3d(ds4, ds4, CPUBackend(; threaded=true)).V
+    V_se = B.assemble_bie_3d(ds4, ds4, CPUBackend(; threaded=false)).V
+    @test maximum(abs.(V_th - V_se)) == 0.0
+
+    # 2. Concentric 3D spheres interior coaxial capacitance & enclosed multi-conductor neutrality
+    ds_in  = B.discretize_surface(G.Sphere3D(1.0); nsub=1, order=6)
+    ds_out = B.discretize_surface(G.Sphere3D(2.0); nsub=1, order=6)
+    c_coax_exact = 4pi * eps0 * (1.0 * 2.0) / (2.0 - 1.0)
+    coax = B.solve_capacitance_3d_coaxial(ds_in, ds_out, eps0)
+    @test abs(coax.C - c_coax_exact) / c_coax_exact < 1e-7
+    @test abs(coax.Q_in + coax.Q_out) / coax.Q_in < 1e-13
+    c_enc = B.solve_capacitance_3d_multi([ds_in, ds_out], eps0; enclosed=true)
+    @test abs(c_enc[1, 1] - c_coax_exact) / c_coax_exact < 1e-7
+    @test norm(c_enc * ones(2)) / norm(c_enc) < 1e-13
+
+    # 3. 3D spherical depletion shell (solve_poisson_3d_shell) against closed-form radial field
+    R1, R2 = 1.0, 2.0
+    rho0 = -1e-9
+    k_val = -rho0 / eps0
+    psi_in = (k_val / 6.0) * (R1^2 - R2^2) + (k_val * R2^3 / 3.0) * (1.0 / R1 - 1.0 / R2)
+    E_in_exact = (k_val / 3.0) * (R1 - R2^3 / R1^2)
+    shell = B.solve_poisson_3d_shell(ds_in, ds_out, psi_in, 0.0, rho0, eps0)
+    @test maximum(abs.(shell.dn_out)) / abs(E_in_exact) < 1e-7
+    @test maximum(abs.(shell.dn_in .- E_in_exact)) / abs(E_in_exact) < 1e-7
+
+    # 4. 3D CurvilinearTSV3D cylinder & Bosch-scalloped teardrop via meshing + 3D shielded capacitance
+    R_v, h_v = 5um, 50um
+    mcyl = B.discretize_surface(B.CurvilinearTSV3D(G.Circle2D(R_v), h_v; taper=0.0, scallop_amp=0.0);
+                                n_theta=6, n_z=4, order=4, capped=true)
+    @test isapprox(B.surface_area(mcyl), 2pi * R_v * h_v + 2pi * R_v^2; rtol=1e-13)
+    @test isapprox(B.surface_volume(mcyl), pi * R_v^2 * h_v; rtol=1e-13)
+
+    td_core = G.Teardrop2D(0.0, 0.0, 4um, 1.5um)
+    tsv3_in = B.CurvilinearTSV3D(td_core, 40um; taper=0.05, scallop_amp=0.015, scallop_cycles=6)
+    tsv3_out = B.CurvilinearTSV3D(G.OffsetCurve2D(td_core, 2.0um), 44um; zmin=-2um, taper=0.05, scallop_amp=0.0)
+    m3_in  = B.discretize_surface(tsv3_in;  n_theta=6, n_z=4, order=3, capped=true)
+    m3_out = B.discretize_surface(tsv3_out; n_theta=6, n_z=4, order=3, capped=true)
+    c3_tsv = B.solve_capacitance_3d_coaxial(m3_in, m3_out, 3.9 * eps0)
+    @test c3_tsv.C > 0
+    @test abs(c3_tsv.Q_in + c3_tsv.Q_out) / c3_tsv.Q_in < 1e-13
+end

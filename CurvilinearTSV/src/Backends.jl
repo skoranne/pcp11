@@ -37,9 +37,12 @@ struct CuTileBackend <: AbstractBackend
 end
 CuTileBackend(; tile_m::Int=32, tile_n::Int=32) = CuTileBackend(tile_m, tile_n)
 
+const _CUDA_AVAILABLE_HOOK = Ref{Function}(() -> false)
+const _CUTILE_AVAILABLE_HOOK = Ref{Function}(() -> false)
+
 backend_available(::CPUBackend) = true
-backend_available(::CUDABackend) = false
-backend_available(::CuTileBackend) = false
+backend_available(::CUDABackend) = _CUDA_AVAILABLE_HOOK[]()
+backend_available(::CuTileBackend) = _CUTILE_AVAILABLE_HOOK[]()
 
 default_backend() = CPUBackend()
 

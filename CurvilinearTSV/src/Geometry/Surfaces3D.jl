@@ -1,15 +1,6 @@
 # 3D curvilinear surfaces: spheres, prolate spheroids, tapered/scalloped teardrop TSVs,
 # offset SiO2 liners, curvilinear quad-patch meshes, and Gmsh .msh import.
 
-abstract type AbstractSurface3D end
-
-struct Sphere3D <: AbstractSurface3D
-    center::SVector{3,Float64}
-    R::Float64
-end
-Sphere3D(R::Real; center=(0.0, 0.0, 0.0)) =
-    Sphere3D(SVector{3,Float64}(center[1], center[2], center[3]), Float64(R))
-
 struct ProlateSpheroid3D <: AbstractSurface3D
     center::SVector{3,Float64}
     a::Float64   # equatorial semi-axis (x, y)
@@ -22,8 +13,8 @@ ProlateSpheroid3D(a::Real, c::Real; center=(0.0, 0.0, 0.0)) =
     CurvilinearTSV3D
 
 3D tapered & optionally Bosch-scalloped TSV surface swept from a 2D curvilinear cross-section
-`profile` over z ∈ [zmin, zmax], with scale profile:
-    s(z) = 1 - taper * ((z - zmin)/h) + scallop_amp * sin(2π * scallop_cycles * (z - zmin)/h).
+`profile` over `z ∈ [zmin, zmax]`, with scale profile:
+    `s(z) = 1 - taper * ((z - zmin)/h) + scallop_amp * sin(2π * scallop_cycles * (z - zmin)/h)`.
 """
 struct CurvilinearTSV3D{C<:AbstractCurve2D} <: AbstractSurface3D
     profile::C
@@ -49,14 +40,23 @@ end
 """
     CurvedPatch3D
 
-Smooth parametric quadrilateral surface patch mapping (u, v) ∈ [-1, 1]^2 → ℝ^3,
-storing analytic evaluator `map_fn(u, v) -> (pos, normal, jac_area)`.
+Smooth parametric quadrilateral surface patch mapping `(u, v) ∈ [-1, 1]^2 → ℝ^3`,
+storing analytic evaluator `map_fn(u, v) -> (pos, normal, jac_area)`, true geometric centroid `center`,
+and true bounding-ball radius `char_size = max_{(u,v)∈[-1,1]²} |pos(u,v) - center|`.
 """
 struct CurvedPatch3D{F}
     map_fn::F
     center::SVector{3,Float64}
-    char_size::Float64   # approximate patch diameter h for near-singular detection
+    char_size::Float64
     region_id::Int
+end
+
+function _make_patch(mf::F, region_id::Int) where {F}
+    us = (-1.0, -0.5, 0.0, 0.5, 1.0)
+    pts_s = SVector{3,Float64}[mf(u, v)[1] for u in us for v in us]
+    c = sum(pts_s) / length(pts_s)
+    rad = maximum(norm(p - c) for p in pts_s)
+    return CurvedPatch3D{F}(mf, c, max(rad, 1e-30), region_id)
 end
 
 """
@@ -105,8 +105,6 @@ function build_surface_mesh(patches::Vector{<:CurvedPatch3D}, order::Int)
                          pts, normals, weights, patch_of_node, local_uv, region_of_node)
 end
 
-# --- Exact curvilinear cubed-sphere patches (singularity-free poles!) ---
-
 function _cubed_sphere_patch_map(face::Int, u0::Float64, u1::Float64, v0::Float64, v1::Float64,
                                  center::SVector{3,Float64}, rx::Float64, ry::Float64, rz::Float64)
     du = 0.5 * (u1 - u0)
@@ -116,21 +114,20 @@ function _cubed_sphere_patch_map(face::Int, u0::Float64, u1::Float64, v0::Float6
     return function (u::Float64, v::Float64)
         a = um + du * u
         b = vm + dv * v
-        # Tangent-gnomonic cubed-sphere projection (C^∞ everywhere, no polar crowding)
         ta, tb = tan(a), tan(b)
         sa2, sb2 = sec(a)^2, sec(b)^2
         invr = 1.0 / sqrt(1.0 + ta^2 + tb^2)
-        if face == 1      # +x
+        if face == 1
             q = SVector(1.0, ta, tb); qa = SVector(0.0, sa2, 0.0); qb = SVector(0.0, 0.0, sb2)
-        elseif face == 2  # -x
+        elseif face == 2
             q = SVector(-1.0, -ta, tb); qa = SVector(0.0, -sa2, 0.0); qb = SVector(0.0, 0.0, sb2)
-        elseif face == 3  # +y
+        elseif face == 3
             q = SVector(-ta, 1.0, tb); qa = SVector(-sa2, 0.0, 0.0); qb = SVector(0.0, 0.0, sb2)
-        elseif face == 4  # -y
+        elseif face == 4
             q = SVector(ta, -1.0, tb); qa = SVector(sa2, 0.0, 0.0); qb = SVector(0.0, 0.0, sb2)
-        elseif face == 5  # +z
+        elseif face == 5
             q = SVector(-tb, ta, 1.0); qa = SVector(0.0, sa2, 0.0); qb = SVector(-sb2, 0.0, 0.0)
-        else              # -z
+        else
             q = SVector(tb, ta, -1.0); qa = SVector(0.0, sa2, 0.0); qb = SVector(sb2, 0.0, 0.0)
         end
         s_hat = q * invr
@@ -143,7 +140,6 @@ function _cubed_sphere_patch_map(face::Int, u0::Float64, u1::Float64, v0::Float6
         cr = cross(ru, rv)
         jac = norm(cr)
         nrm = cr / jac
-        # Enforce outward normal orientation
         if dot(nrm, pos - center) < 0
             nrm = -nrm
         end
@@ -157,8 +153,7 @@ function discretize_surface(s::Sphere3D; nsub::Int=2, order::Int=4, region_id::I
     for face in 1:6, ix in 1:nsub, iy in 1:nsub
         mf = _cubed_sphere_patch_map(face, edges[ix], edges[ix+1], edges[iy], edges[iy+1],
                                      s.center, s.R, s.R, s.R)
-        pos0, _, jac0 = mf(0.0, 0.0)
-        push!(patches, CurvedPatch3D(mf, pos0, 2.0 * sqrt(jac0), region_id))
+        push!(patches, _make_patch(mf, region_id))
     end
     return build_surface_mesh(patches, order)
 end
@@ -169,8 +164,7 @@ function discretize_surface(s::ProlateSpheroid3D; nsub::Int=2, order::Int=4, reg
     for face in 1:6, ix in 1:nsub, iy in 1:nsub
         mf = _cubed_sphere_patch_map(face, edges[ix], edges[ix+1], edges[iy], edges[iy+1],
                                      s.center, s.a, s.a, s.c)
-        pos0, _, jac0 = mf(0.0, 0.0)
-        push!(patches, CurvedPatch3D(mf, pos0, 2.0 * sqrt(jac0), region_id))
+        push!(patches, _make_patch(mf, region_id))
     end
     return build_surface_mesh(patches, order)
 end
@@ -178,8 +172,8 @@ end
 """
     discretize_surface(tsv::CurvilinearTSV3D; n_theta=8, n_z=6, order=4, capped=true, region_id=1)
 
-Creates a watertight high-order curvilinear patch mesh of a 3D tapered/scalloped teardrop TSV
-including sidewall and (optionally) top and bottom teardrop end-caps.
+Creates a watertight high-order curvilinear patch mesh of a 3D tapered/scalloped curvilinear TSV
+(circle, ellipse, teardrop, Fourier-star, or OffsetCurve2D) including sidewall and optional end-caps.
 """
 function discretize_surface(tsv::CurvilinearTSV3D; n_theta::Int=8, n_z::Int=6, order::Int=4,
                             capped::Bool=true, region_id::Int=1)
@@ -189,7 +183,6 @@ function discretize_surface(tsv::CurvilinearTSV3D; n_theta::Int=8, n_z::Int=6, o
     prof = tsv.profile
     c_xy = hasproperty(prof, :center) ? prof.center : SVector(0.0, 0.0)
 
-    # 1. Sidewall patches
     for it in 1:n_theta, iz in 1:n_z
         t0, t1 = t_edges[it], t_edges[it+1]
         z0, z1 = z_edges[iz], z_edges[iz+1]
@@ -198,26 +191,21 @@ function discretize_surface(tsv::CurvilinearTSV3D; n_theta::Int=8, n_z::Int=6, o
         mf = function (u::Float64, v::Float64)
             t = tm + dt * u
             z = zm + dz * v
-            r2, dr2, _ = eval_jet(prof, t)
+            r2, dr2, _ = curve_derivatives(prof, t)
             rel = r2 - c_xy
             s, ds = scale_profile(tsv, z)
             pos = SVector(c_xy[1] + s * rel[1], c_xy[2] + s * rel[2], z)
             ru = SVector(s * dr2[1], s * dr2[2], 0.0) * dt
             rv = SVector(ds * rel[1], ds * rel[2], 1.0) * dz
+            # For CCW prof (dt > 0, dz > 0, s > 0), ru × rv = (s dt dz dr2_y, -s dt dz dr2_x, ...) is strictly outward!
             cr = cross(ru, rv)
             jac = norm(cr)
-            nrm = cr / jac
-            # Ensure outward radial orientation
-            if nrm[1] * rel[1] + nrm[2] * rel[2] < 0
-                nrm = -nrm
-            end
+            nrm = cr / max(jac, 1e-30)
             return pos, nrm, jac
         end
-        pos0, _, jac0 = mf(0.0, 0.0)
-        push!(patches, CurvedPatch3D(mf, pos0, 2.0 * sqrt(jac0), region_id))
+        push!(patches, _make_patch(mf, region_id))
     end
 
-    # 2. Top & bottom end-cap patches (polar sectors mapped smoothly from center to boundary)
     if capped
         for (z_cap, nz_sign) in ((tsv.zmin, -1.0), (tsv.zmax, 1.0))
             s_cap, _ = scale_profile(tsv, z_cap)
@@ -226,8 +214,8 @@ function discretize_surface(tsv::CurvilinearTSV3D; n_theta::Int=8, n_z::Int=6, o
                 tm, dt = 0.5 * (t0 + t1), 0.5 * (t1 - t0)
                 mf = function (u::Float64, v::Float64)
                     t = tm + dt * u
-                    ρ = 0.5 * (v + 1.0)   # radial fraction in [0, 1]
-                    r2, dr2, _ = eval_jet(prof, t)
+                    ρ = 0.5 * (v + 1.0)
+                    r2, dr2, _ = curve_derivatives(prof, t)
                     rel = s_cap * (r2 - c_xy)
                     drel = s_cap * dr2
                     pos = SVector(c_xy[1] + ρ * rel[1], c_xy[2] + ρ * rel[2], z_cap)
@@ -237,8 +225,7 @@ function discretize_surface(tsv::CurvilinearTSV3D; n_theta::Int=8, n_z::Int=6, o
                     nrm = SVector(0.0, 0.0, nz_sign)
                     return pos, nrm, jac
                 end
-                pos0, _, jac0 = mf(0.0, 0.0)
-                push!(patches, CurvedPatch3D(mf, pos0, 2.0 * sqrt(max(jac0, 1e-30)), region_id))
+                push!(patches, _make_patch(mf, region_id))
             end
         end
     end
@@ -248,12 +235,6 @@ end
 surface_area(m::SurfaceMesh3D) = sum(m.weights)
 surface_volume(m::SurfaceMesh3D) = sum(dot(m.pts[i], m.normals[i]) * m.weights[i] for i in eachindex(m.pts)) / 3.0
 
-"""
-    load_gmsh_msh(filepath::AbstractString) -> (nodes, triangles, physical_tags)
-
-Lightweight reader for Gmsh v2.2 ASCII `.msh` surface/volume meshes for interoperability
-with existing `.geo` workflows in this repository.
-"""
 function load_gmsh_msh(filepath::AbstractString)
     nodes = Vector{SVector{3,Float64}}()
     tris = Vector{SVector{3,Int}}()
@@ -277,7 +258,7 @@ function load_gmsh_msh(filepath::AbstractString)
                     parts = split(strip(readline(io)))
                     etype = parse(Int, parts[2])
                     ntags = parse(Int, parts[3])
-                    if etype == 2 # 3-node triangle
+                    if etype == 2
                         phys = ntags >= 1 ? parse(Int, parts[4]) : 0
                         base = 3 + ntags
                         push!(tris, SVector(parse(Int, parts[base+1]),
